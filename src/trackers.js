@@ -71,7 +71,7 @@
     var ctx = c.getContext("2d");
     function resize(s) {
       s = s || size || host.clientWidth || 70;
-      var dpr = Math.min(2, global.devicePixelRatio || 1);
+      var dpr = Math.min(3, global.devicePixelRatio || 1);
       c.width = Math.max(1, Math.round(s * dpr));
       c.height = Math.max(1, Math.round(s * dpr));
       c.style.width = s + "px";
@@ -147,8 +147,6 @@
     cube.className = "tk-cube";
     orbit.appendChild(cube);
     stage.appendChild(orbit);
-    stage.style.perspective = "none";
-
     var cubies = [];
     function step() {
       return (cssNum(owner.root, "--tk-cubie", 19) + cssNum(owner.root, "--tk-gap", 1.5));
@@ -180,7 +178,7 @@
       }
     })();
 
-    var layer = null, turning = false, queue = [], history = [], turns = 0, lastFace = "";
+    var layer = null, turning = false, turnGen = 0, queue = [], history = [], turns = 0, lastFace = "";
     var scrambleTimer = null;
     function ensureLayer() {
       if (layer && layer.parentNode) return layer;
@@ -250,6 +248,7 @@
         }
         if (turning) { queue.push({ face: face, dir: dir, ms: ms, record: record, done: resolve }); return; }
         turning = true;
+        var myGen = ++turnGen;
         var lay = ensureLayer();
         cubies.filter(function (el) { return onLayer(el, face); }).forEach(function (el) { lay.appendChild(el); });
         owner.root.setAttribute("data-turning", face);
@@ -261,7 +260,7 @@
         lay.style.transform = layerAxis(face, dir);
         var settled = false;
         function finish() {
-          if (settled) return;
+          if (settled || myGen !== turnGen) return;
           settled = true;
           lay.removeEventListener("transitionend", onEnd);
           bakeLayer();
@@ -346,6 +345,8 @@
       setReduced: function (v) { reduced = v; if (v) stopScramble(); },
       destroy: function () { stopScramble(); queue = []; stage.innerHTML = ""; },
       resize: function () {
+        turnGen += 1;
+        queue = [];
         if (layer) {
           layer.style.transition = "none";
           layer.style.transform = "none";
@@ -643,7 +644,7 @@
         cv.ctx.fillRect(0, 0, cv.css(), cv.css());
         var flicker = 0.5 + 0.5 * Math.sin(t / 40);
         cv.ctx.strokeStyle = "rgba(255, 80, 60, " + (0.35 + 0.4 * flicker * (1 - k * 0.4)) + ")";
-        cv.ctx.lineWidth = 2;
+        cv.ctx.lineWidth = Math.max(1, cv.css() * 0.012);
         cv.ctx.beginPath();
         cv.ctx.arc(cv.css() / 2, cv.css() / 2, cv.css() * 0.46, 0, Math.PI * 2);
         cv.ctx.stroke();
@@ -737,11 +738,12 @@
           var rr = s.R * sp.r;
           ctx.globalAlpha = Math.min(1, s.endT / 0.35) * tw;
           ctx.fillStyle = n % 2 ? "#fff" : "#cfe8ff";
-          ctx.fillRect(s.cx + Math.cos(a) * rr, s.cy + Math.sin(a) * rr, 1.6, 1.6);
+          var spSz = Math.max(1, s.R * 0.035);
+          ctx.fillRect(s.cx + Math.cos(a) * rr, s.cy + Math.sin(a) * rr, spSz, spSz);
         });
         ctx.globalAlpha = 1;
         ctx.strokeStyle = "rgba(200,230,255," + (0.55 * Math.min(1, s.endT / 0.4)) + ")";
-        ctx.lineWidth = 2;
+        ctx.lineWidth = Math.max(1, s.R * 0.04);
         ctx.beginPath();
         ctx.arc(s.cx, s.cy, s.R + 1.5, 0, Math.PI * 2);
         ctx.stroke();
@@ -845,7 +847,7 @@
       var cx = s.cx, cy = s.cy, R = s.R * 0.22;
       // faint magnetosphere
       ctx.strokeStyle = "rgba(140,190,255,0.18)";
-      ctx.lineWidth = 1;
+      ctx.lineWidth = Math.max(0.5, s.R * 0.015);
       ctx.beginPath();
       ctx.ellipse(cx, cy, s.R * 0.72, s.R * 0.28, -0.4, 0, Math.PI * 2);
       ctx.stroke();
@@ -861,7 +863,7 @@
         ctx.fillStyle = g;
         ctx.beginPath();
         var px = -dy, py = dx;
-        var w = 6 + t * 5;
+        var w = s.R * (0.08 + t * 0.07);
         ctx.moveTo(cx + px * 2, cy + py * 2);
         ctx.lineTo(cx + dx * len + px * w, cy + dy * len + py * w);
         ctx.lineTo(cx + dx * len - px * w, cy + dy * len - py * w);
@@ -888,7 +890,7 @@
         ctx.fill();
         ctx.globalAlpha = 1;
         ctx.strokeStyle = "rgba(180,220,255," + (0.6 * flash) + ")";
-        ctx.lineWidth = 2;
+        ctx.lineWidth = Math.max(1, s.R * 0.03);
         ctx.beginPath();
         ctx.arc(cx, cy, s.R * (0.6 + flash * 0.5), 0, Math.PI * 2);
         ctx.stroke();
@@ -929,12 +931,13 @@
         var hot = doppler * (0.45 + 0.55 * t);
         ctx.fillStyle = hot > 0.7 ? "rgb(255,230,200)" : hot > 0.45 ? "rgb(255,160,70)" : "rgb(180,60,20)";
         ctx.globalAlpha = 0.45 + 0.55 * doppler;
-        ctx.fillRect(cx + x * s.R, cy + y * s.R, d.w, d.w);
+        var dw = Math.max(0.8, d.w * s.R / 30);
+        ctx.fillRect(cx + x * s.R, cy + y * s.R, dw, dw);
       });
       ctx.globalAlpha = 1;
       // photon ring
       ctx.strokeStyle = "rgba(255, 210, 140, " + (0.45 + 0.5 * t) + ")";
-      ctx.lineWidth = 1.4 + t;
+      ctx.lineWidth = Math.max(0.6, (1.4 + t) * s.R / 30);
       ctx.beginPath();
       ctx.ellipse(cx, cy, s.R * 0.34 * swell, s.R * 0.12 * swell, 0, 0, Math.PI * 2);
       ctx.stroke();
@@ -956,10 +959,11 @@
           g.addColorStop(1, "rgba(80,140,255,0)");
           ctx.fillStyle = g;
           ctx.beginPath();
-          ctx.moveTo(cx - 2, cy);
-          ctx.lineTo(cx + 2, cy);
-          ctx.lineTo(cx + 5 * jet, cy + dir * s.R * 1.25);
-          ctx.lineTo(cx - 5 * jet, cy + dir * s.R * 1.25);
+          var jw = Math.max(1.2, s.R * 0.03);
+          ctx.moveTo(cx - jw, cy);
+          ctx.lineTo(cx + jw, cy);
+          ctx.lineTo(cx + Math.max(3, s.R * 0.08) * jet, cy + dir * s.R * 1.25);
+          ctx.lineTo(cx - Math.max(3, s.R * 0.08) * jet, cy + dir * s.R * 1.25);
           ctx.closePath();
           ctx.fill();
         }
@@ -1071,7 +1075,7 @@
       }
       if (endKind === "done") {
         ctx.strokeStyle = "rgba(163,190,140,0.9)";
-        ctx.lineWidth = 2;
+        ctx.lineWidth = Math.max(1, w * 0.015);
         ctx.strokeRect(pad - 1, pad - 1, bw + 2, bh + 2);
       }
       if (endKind === "stop") {
@@ -1133,17 +1137,20 @@
     function paint() {
       var w = cv.css(), h = cv.css(), ctx = cv.ctx;
       ctx.clearRect(0, 0, w, h);
-      var inset = w * 0.08;
-      var stickH = w * 0.12;
-      var filmTop = h * 0.73;
-      var filmH = Math.max(6, h * 0.075);
-      var reelR = Math.max(7, h * 0.075);
-      var reelY = h - reelR - 2;
+      var inset = Math.max(1, w * 0.07);
+      var stickH = Math.max(3, w * 0.11);
+      var filmH = Math.max(3, h * 0.07);
+      var reelR = Math.max(3, h * 0.07);
+      var reelY = h - reelR - Math.max(1, h * 0.02);
+      var filmTop = reelY - reelR - Math.max(1, h * 0.025) - filmH;
       var bx = inset;
       var by = inset + stickH;
       var bw = w - inset * 2;
-      var bh = filmTop - w * 0.03 - by;
-      if (bh < w * 0.28) bh = w * 0.28;
+      var bh = filmTop - Math.max(1, w * 0.02) - by;
+      if (bh < w * 0.22) {
+        bh = w * 0.22;
+        filmTop = by + bh + Math.max(1, w * 0.02);
+      }
 
       function reel(x, y, ang) {
         ctx.save();
@@ -1224,18 +1231,25 @@
       ctx.beginPath();
       ctx.rect(bx + 1, by + 1, bw - 2, bh - 2);
       ctx.clip();
-      var font = Math.max(8, Math.min(bh * 0.2, bw * 0.12));
+      var font = Math.max(5, Math.min(bh * 0.22, bw * 0.14));
       ctx.font = "600 " + font + "px ui-monospace, Menlo, monospace";
       ctx.fillStyle = "#ECEFF4";
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
-      var tx = bx + bw * 0.1;
+      var tx = bx + bw * 0.08;
       var row = bh / 4;
       var tk = endKind === "done" ? "OK" : endKind === "error" ? "NG" : endKind === "stop" ? "CUT" : "1";
       var fr = pad(Math.floor(frameN) % 24) + ":" + pad(Math.floor(frameN / 24) % 100);
-      ctx.fillText("SCN  1", tx, by + row);
-      ctx.fillText("TK   " + tk, tx, by + row * 2);
-      ctx.fillText("FR   " + fr, tx, by + row * 3);
+      var tiny = w < 64;
+      if (tiny) {
+        ctx.fillText("S  1", tx, by + row);
+        ctx.fillText("T  " + tk, tx, by + row * 2);
+        ctx.fillText(fr, tx, by + row * 3);
+      } else {
+        ctx.fillText("SCN  1", tx, by + row);
+        ctx.fillText("TK   " + tk, tx, by + row * 2);
+        ctx.fillText("FR   " + fr, tx, by + row * 3);
+      }
       ctx.restore();
 
       if (endKind === "stop") { ctx.fillStyle = "rgba(0,0,0,0.38)"; ctx.fillRect(0, 0, w, h); }
@@ -1285,8 +1299,16 @@
   /* ------------------------------------------------------------------ */
   /* Public API                                                          */
   /* ------------------------------------------------------------------ */
+  function clampSize(size, fallback) {
+    size = Number(size);
+    if (!isFinite(size) || size <= 0) size = fallback || 70;
+    if (size < 16) size = 16;
+    if (size > 2048) size = 2048;
+    return Math.round(size);
+  }
+
   function applySize(root, size) {
-    size = Math.max(48, Number(size) || 70);
+    size = clampSize(size, 70);
     // Size the cube so its bounding sphere (side * sqrt(3)/2), orbit tilt,
     // mid-turn swing and a little perspective enlargement stay inside the stage.
     // Do not use a CSS scale() on the 3D orbit — preserve-3d + scale inflates
@@ -1310,7 +1332,7 @@
     var expected = Math.max(40, Number(opts.expectedUnits || opts.expectedWords) || 200);
     var unitsLabel = opts.unitsLabel || "words";
     var showPicker = !!opts.picker;
-    var size = Math.max(48, Number(opts.size) || 70);
+    var size = clampSize(opts.size, 70);
 
     el.innerHTML = "";
     var root = document.createElement("div");

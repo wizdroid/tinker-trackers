@@ -79,15 +79,15 @@ def main():
         check("mid-generation grid screenshot", os.path.isfile(mid) and os.path.getsize(mid) > 2000)
 
         # compact size mid too
-        page.select_option("#selSize", "70")
+        page.evaluate("window.__tinker.setSize(40)")
         page.wait_for_timeout(300)
         compact = os.path.join(SHOTS, "demo-grid-compact.png")
         page.screenshot(path=compact, full_page=True)
-        page.select_option("#selSize", "180")
+        page.evaluate("window.__tinker.setSize(90)")
         page.wait_for_timeout(200)
 
         def cube_covers_text(size):
-            page.select_option("#selSize", size)
+            page.evaluate("window.__tinker.setSize(" + str(int(size)) + ")")
             page.wait_for_timeout(250)
             return page.evaluate("""() => {
               const tk = document.querySelector('.tk[data-type=rubik]');
@@ -117,13 +117,15 @@ def main():
                 cubie, sizePx
               };
             }""")
-        for sz in ("70", "120", "180"):
+        for sz in (40, 90, 300, 600):
             info = cube_covers_text(sz)
             check(f"rubik stage clips overflow at {sz}", info and info["overflowHidden"])
             check(f"rubik cubie is fitted to the stage at {sz}", info and info["cubieFits"])
             check(f"rubik stage does not cover progress text at {sz}", info and not info["hitsTrack"])
             check(f"rubik stage does not cover the card blurb at {sz}", info and not info["hitsBlurb"] and not info["hitsTitle"])
 
+        page.evaluate("window.__tinker.setSize(90)")
+        page.wait_for_timeout(250)
         page.click("#btnDone")
         page.wait_for_function(
             '[...document.querySelectorAll(".tk")].every(e => e.getAttribute("data-state")==="done")',

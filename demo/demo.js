@@ -2,7 +2,7 @@
   "use strict";
   const grid = document.getElementById("grid");
   const instances = [];
-  let size = 180;
+  let size = 90;
   let speed = 1;
   let timer = 0;
 
@@ -55,10 +55,28 @@
     document.documentElement.setAttribute("data-theme", e.target.value);
     instances.forEach(({ inst }) => inst.setTheme("auto"));
   };
-  document.getElementById("selSize").onchange = (e) => {
-    size = Number(e.target.value) || 180;
+  function applySize(n, fromSlider) {
+    n = Number(n);
+    if (!isFinite(n) || n <= 0) n = 90;
+    if (n < 16) n = 16;
+    if (n > 2048) n = 2048;
+    size = Math.round(n);
+    document.documentElement.style.setProperty("--demo-size", size + "px");
+    const rng = document.getElementById("rngSize");
+    const num = document.getElementById("numSize");
+    if (num) num.value = String(size);
+    if (rng) {
+      const clamped = Math.max(40, Math.min(600, size));
+      if (fromSlider || Number(rng.value) !== clamped) rng.value = String(clamped);
+    }
     instances.forEach(({ inst }) => inst.setSize(size));
+  }
+  document.documentElement.style.setProperty("--demo-size", size + "px");
+  document.getElementById("rngSize").oninput = (e) => applySize(e.target.value, true);
+  document.getElementById("numSize").onchange = (e) => applySize(e.target.value, false);
+  document.getElementById("numSize").onkeydown = (e) => {
+    if (e.key === "Enter") { e.preventDefault(); applySize(e.target.value, false); }
   };
 
-  window.__tinker = { instances, startAll };
+  window.__tinker = { instances, startAll, setSize: applySize, getSize: () => size };
 })();

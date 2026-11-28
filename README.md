@@ -8,7 +8,7 @@ The default type is a half-size **Rubik’s cube** that actually turns layers (n
 
 ![Tinker Trackers demo, mid-generation](docs/demo-grid-mid.png)
 
-<p align="center"><sub>All eight trackers mid-stream, Nord theme, showcase size 180. The <a href="docs/demo-grid-done.png">finished grid</a> and a <a href="docs/demo-grid-compact.png">compact 70px</a> layout are in <code>docs/</code>.</sub></p>
+<p align="center"><sub>All eight trackers mid-stream, Nord theme, default size 90. The <a href="docs/demo-grid-done.png">finished grid</a> and a <a href="docs/demo-grid-compact.png">compact 40px</a> layout are in <code>docs/</code>.</sub></p>
 
 An example project by [Roshan Antony Tauro](https://github.com/wizdroid) (wizdroid), built with [Grok](#built-with-grok).
 
@@ -19,7 +19,7 @@ An example project by [Roshan Antony Tauro](https://github.com/wizdroid) (wizdro
   const t = Trackers.create(document.getElementById("slot"), {
     type: "rubik",          // default
     theme: "auto",          // 'nord' | 'lcars' | 'auto' (reads closest [data-theme])
-    size: 70,               // px visual; try 120 or 180 on a showcase page
+    size: 70,               // px visual (apps default 70; the demo defaults to 90 and can go 40–600+)
     expectedUnits: 240
   });
   t.start();
@@ -47,7 +47,7 @@ python3 -m http.server 8080
 # then open http://127.0.0.1:8080/demo/index.html
 ```
 
-You can also open `demo/index.html` directly from disk; a local static server is more reliable for the ES-module test page. The demo has Start / Stop / Error / Done, Nord and LCARS themes, and sizes 70, 120, and 180.
+You can also open `demo/index.html` directly from disk; a local static server is more reliable for the ES-module test page. The demo has Start / Stop / Error / Done, Nord and LCARS themes, and a size slider (40–600px) plus a number box for any size from 16 to 2048.
 
 ## Built with Grok
 
@@ -59,7 +59,7 @@ See [CREDITS.md](CREDITS.md).
 
 ## Gallery
 
-Each tracker mid-stream and at its done state (Nord, size 180):
+Each tracker mid-stream and at its done state (Nord, default size 90):
 
 <table>
   <tr>
@@ -129,7 +129,7 @@ Hourglass with falling sand that flips on a phase change · Oscilloscope / wavef
 | `.error(msg?)` | Freeze with a red flare, red bar, phase Error. |
 | `.setType(id)` | Swap the visual in place (used by the optional picker). |
 | `.setTheme('auto' \| 'nord' \| 'lcars' \| …)` | Restyle. `auto` follows the nearest `[data-theme]`. |
-| `.setSize(px)` | Resize the visual (apps use ~70; the demo offers 70, 120 and 180). The Rubik cube is fitted so its orbit, including the diagonal extent of a turn, stays inside the stage. |
+| `.setSize(px)` | Resize the visual to any pixel size (clamped 16–2048). Apps default to 70 and expose a settings slider; the demo defaults to 90. Canvas trackers redraw at `devicePixelRatio`. The Rubik cube is fitted so its orbit, including the diagonal extent of a turn, stays inside the stage. |
 | `.destroy()` | Tear down timers, canvases, and DOM. |
 
 Aliases kept for the original Rubik widget: `.setPhase()`, `.setStreamed(text)`, `.complete()`.

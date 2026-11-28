@@ -19,7 +19,7 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Source 
 body{min-height:100vh;background-image:
   radial-gradient(1200px 500px at 10% -10%, rgba(136,192,208,.12), transparent 50%),
   radial-gradient(900px 400px at 100% 0%, rgba(180,142,173,.1), transparent 45%)}
-.wrap{max-width:1280px;margin:0 auto;padding:28px 22px 60px}
+.wrap{max-width:1400px;margin:0 auto;padding:22px 18px 48px}
 header{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:flex-end;justify-content:space-between;margin-bottom:22px}
 h1{font:700 2.1rem/1 "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;margin:0;letter-spacing:-.02em}
 [data-theme^="lcars"] h1{font-family:"Antonio","Arial Narrow",sans-serif;text-transform:uppercase;letter-spacing:.06em}
@@ -31,10 +31,14 @@ h1{font:700 2.1rem/1 "Iowan Old Style","Palatino Linotype",Palatino,Georgia,seri
 .btn.danger{background:var(--n11);color:#fff;border-color:var(--n11)}
 .btn.ok{background:var(--n14);color:var(--n0);border-color:var(--n14)}
 .sel{padding-right:28px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 16px 14px;overflow:visible}
-.card h2{font:700 .78rem inherit;letter-spacing:.08em;text-transform:uppercase;margin:0 0 4px;color:var(--muted)}
-.card .blurb{margin:0 0 12px;color:var(--muted);font-size:.85rem;min-height:2.4em}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(max(230px, calc(var(--demo-size, 90px) + 200px)), 1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 12px 10px;overflow:visible}
+.card h2{font:700 .72rem inherit;letter-spacing:.08em;text-transform:uppercase;margin:0 0 2px;color:var(--muted)}
+.card .blurb{margin:0 0 8px;color:var(--muted);font-size:.8rem;min-height:2.2em;line-height:1.35}
+.size-ctrl{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.size-ctrl input[type=range]{width:140px;accent-color:var(--accent);vertical-align:middle}
+.size-ctrl input[type=number]{width:4.6em;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:5px 6px;border-radius:8px;font:600 .85rem inherit}
+.size-unit{color:var(--muted);font:600 .85rem inherit}
 .foot{margin-top:28px;color:var(--muted);font-size:.85rem}
 .foot a{color:var(--accent)}
 @media(max-width:640px){h1{font-size:1.6rem}.card .blurb{min-height:0}}
@@ -67,12 +71,10 @@ h1{font:700 2.1rem/1 "Iowan Old Style","Palatino Linotype",Palatino,Georgia,seri
           <option value="lcars-light">LCARS Light</option>
         </select>
       </label>
-      <label>Size
-        <select class="sel" id="selSize" aria-label="Tracker size">
-          <option value="70">Compact 70</option>
-          <option value="120">Medium 120</option>
-          <option value="180" selected>Showcase 180</option>
-        </select>
+      <label class="size-ctrl">Size
+        <input type="range" id="rngSize" min="40" max="600" value="90" step="1" aria-label="Tracker size">
+        <input type="number" id="numSize" min="16" max="2048" value="90" step="1" aria-label="Tracker size in pixels">
+        <span class="size-unit">px</span>
       </label>
     </div>
   </header>

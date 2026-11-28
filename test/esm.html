@@ -1,0 +1,15 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="../src/trackers.css">
+</head>
+<body>
+  <div id="m"></div>
+  <script type="module">
+    import Trackers from "../src/trackers.esm.js";
+    window.T = Trackers;
+    window.inst = Trackers.create(document.getElementById("m"), { type: "pulsar", size: 70 });
+  </script>
+</body>
+</html>

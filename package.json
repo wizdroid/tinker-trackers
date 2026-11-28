@@ -1,0 +1,25 @@
+{
+  "name": "tinker-trackers",
+  "version": "1.0.0",
+  "description": "A tiny, dependency-free library of animated generation progress trackers. Rubik's cube default, plus a Cosmic set, a clapperboard, and Tetris.",
+  "license": "MIT",
+  "author": "wizdroid",
+  "type": "commonjs",
+  "main": "src/trackers.js",
+  "module": "src/trackers.esm.js",
+  "exports": {
+    ".": {
+      "import": "./src/trackers.esm.js",
+      "require": "./src/trackers.js",
+      "default": "./src/trackers.js"
+    },
+    "./trackers.css": "./src/trackers.css",
+    "./src/trackers.css": "./src/trackers.css"
+  },
+  "files": ["src", "demo", "docs", "README.md", "LICENSE"],
+  "keywords": ["progress", "tracker", "animation", "canvas", "rubik", "vanilla-js"],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/wizdroid/tinker-trackers.git"
+  }
+}

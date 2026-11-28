@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en" data-theme="nord-dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tinker Trackers</title>
+<link rel="stylesheet" href="../src/trackers.css">
+<style>
+:root {
+  --n0:#2E3440;--n1:#3B4252;--n2:#434C5E;--n3:#4C566A;--n4:#D8DEE9;--n5:#E5E9F0;--n6:#ECEFF4;
+  --n8:#88C0D0;--n10:#5E81AC;--n11:#BF616A;--n12:#D08770;--n13:#EBCB8B;--n14:#A3BE8C;--n15:#B48EAD;
+  --bg:var(--n0);--panel:var(--n1);--ink:var(--n6);--muted:var(--n4);--line:var(--n3);--accent:var(--n8);
+}
+[data-theme="nord-light"]{--bg:var(--n6);--panel:#fff;--ink:var(--n0);--muted:var(--n3);--line:var(--n4);--accent:var(--n10)}
+[data-theme="lcars-dark"]{--bg:#1f232b;--panel:var(--n0);--ink:var(--n6);--muted:var(--n4);--line:var(--n10);--accent:var(--n12)}
+[data-theme="lcars-light"]{--bg:var(--n6);--panel:var(--n5);--ink:var(--n0);--muted:var(--n3);--line:var(--n10);--accent:var(--n12)}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Source Sans 3", "IBM Plex Sans", "Segoe UI", system-ui, sans-serif}
+body{min-height:100vh;background-image:
+  radial-gradient(1200px 500px at 10% -10%, rgba(136,192,208,.12), transparent 50%),
+  radial-gradient(900px 400px at 100% 0%, rgba(180,142,173,.1), transparent 45%)}
+.wrap{max-width:1280px;margin:0 auto;padding:28px 22px 60px}
+header{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:flex-end;justify-content:space-between;margin-bottom:22px}
+h1{font:700 2.1rem/1 "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;margin:0;letter-spacing:-.02em}
+[data-theme^="lcars"] h1{font-family:"Antonio","Arial Narrow",sans-serif;text-transform:uppercase;letter-spacing:.06em}
+.lede{margin:6px 0 0;color:var(--muted);max-width:46rem}
+.lede code{font:600 .9em ui-monospace,Menlo,monospace;color:var(--accent)}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn,.sel{border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:7px 13px;border-radius:999px;cursor:pointer;font:600 .85rem inherit}
+.btn.primary{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+.btn.danger{background:var(--n11);color:#fff;border-color:var(--n11)}
+.btn.ok{background:var(--n14);color:var(--n0);border-color:var(--n14)}
+.sel{padding-right:28px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 16px 14px;overflow:visible}
+.card h2{font:700 .78rem inherit;letter-spacing:.08em;text-transform:uppercase;margin:0 0 4px;color:var(--muted)}
+.card .blurb{margin:0 0 12px;color:var(--muted);font-size:.85rem;min-height:2.4em}
+.tk-card-stage .tk{--tk-size:180px;--tk-cubie:48.86px;--tk-gap:3.86px}
+.foot{margin-top:28px;color:var(--muted);font-size:.85rem}
+.foot a{color:var(--accent)}
+@media(max-width:640px){h1{font-size:1.6rem}.card .blurb{min-height:0}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Tinker Trackers</h1>
+      <p class="lede">A dependency-free library of animated generation progress widgets. Default type is <code>rubik</code>. The Cosmic set turns progress into a planetary transformation. Drop in with a script tag or an ES module — no bundler, no network.</p>
+    </div>
+    <div class="controls" id="controls">
+      <button class="btn primary" id="btnStart" type="button">Start stream</button>
+      <label class="sel-wrap">Speed
+        <select class="sel" id="selSpeed" aria-label="Stream speed">
+          <option value="0.45">Slow</option>
+          <option value="1" selected>Normal</option>
+          <option value="2.4">Fast</option>
+        </select>
+      </label>
+      <button class="btn" id="btnStop" type="button">Stop</button>
+      <button class="btn danger" id="btnError" type="button">Error</button>
+      <button class="btn ok" id="btnDone" type="button">Done</button>
+      <label>Theme
+        <select class="sel" id="selTheme" aria-label="Theme">
+          <option value="nord-dark">Nord Dark</option>
+          <option value="nord-light">Nord Light</option>
+          <option value="lcars-dark">LCARS Dark</option>
+          <option value="lcars-light">LCARS Light</option>
+        </select>
+      </label>
+      <label>Size
+        <select class="sel" id="selSize" aria-label="Tracker size">
+          <option value="70">Compact 70</option>
+          <option value="180" selected>Showcase 180</option>
+        </select>
+      </label>
+    </div>
+  </header>
+  <div class="grid" id="grid"></div>
+  <p class="foot">Tinker Trackers is a private project by wizdroid. Rubik, Cosmic (Pangaea, Snowball Earth, Mars, Pulsar, Black hole), Clapperboard, Tetris.</p>
+</div>
+<script src="../src/trackers.js"></script>
+<script src="demo.js"></script>
+</body>
+</html>

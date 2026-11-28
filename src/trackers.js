@@ -202,6 +202,15 @@
       owner.root.removeAttribute("data-turning");
       owner.root.removeAttribute("data-solved");
     }
+    function relayoutFaces() {
+      var h = half();
+      cubies.forEach(function (el) {
+        var faces = el.querySelectorAll(".tk-face");
+        ["U", "D", "F", "B", "R", "L"].forEach(function (face, i) {
+          if (faces[i]) faces[i].style.transform = faceTransform(face, h);
+        });
+      });
+    }
     function snapCubies() {
       cubies.forEach(function (el) {
         if (el.parentNode !== cube) cube.appendChild(el);
@@ -336,7 +345,19 @@
       error: function () { stopScramble(); queue = []; },
       setReduced: function (v) { reduced = v; if (v) stopScramble(); },
       destroy: function () { stopScramble(); queue = []; stage.innerHTML = ""; },
-      resize: function () { snapCubies(); }
+      resize: function () {
+        if (layer) {
+          layer.style.transition = "none";
+          layer.style.transform = "none";
+        }
+        turning = false;
+        owner.root.removeAttribute("data-turning");
+        cubies.forEach(function (el) {
+          if (el.parentNode !== cube) cube.appendChild(el);
+        });
+        relayoutFaces();
+        snapCubies();
+      }
     };
   }
 
@@ -597,7 +618,7 @@
     var stars = makeStars(48);
     var running = false, raf = 0, t0 = now(), frozen = false;
     var phase = "idle", progress = 0, rate = 0, endKind = null, endT = 0;
-    var yaw = 0.35, pitch = -0.18;
+    var yaw = -0.18, pitch = -0.12;
     function frame() {
       raf = 0;
       var t = now();
@@ -661,8 +682,7 @@
       }, { scale: 1.14, col: "rgba(120,190,230,0.28)" }, 0.4);
       ctx.save();
       clipGlobe(ctx, s.cx, s.cy, s.R);
-      var t = s.progress;
-      if (s.endKind === "done") t = 1;
+      var t = s.endKind === "done" ? 1 : Math.pow(Math.max(0, s.progress), 1.65);
       drawContinents(ctx, s.cx, s.cy, s.R, s.yaw, s.pitch, t, s.endKind === "done");
       if (s.endKind === "done") {
         // night side + city lights glow
@@ -695,17 +715,19 @@
       ctx.clearRect(0, 0, s.w, s.h);
       starfield(ctx, s.w, s.h, s.stars, s.yaw * 0.6);
       var t = s.endKind === "done" ? 1 : s.progress;
-      var oceanFade = hexLerp("#2b6f9a", "#8aa4b8", t);
+      // Cooler ocean from the start so mid-progress never reads as a warm Earth twin of Pangaea.
+      var chill = Math.max(0.22, t);
+      var oceanFade = hexLerp("#2b6f9a", "#8aa4b8", chill);
       drawGlobeBody(ctx, s.cx, s.cy, s.R, {
-        hi: hexLerp("#7ec8e3", "#dbe8f2", t),
+        hi: hexLerp("#7ec8e3", "#dbe8f2", chill),
         mid: oceanFade,
-        lo: hexLerp("#12324a", "#6a7d8c", t)
-      }, { scale: 1.13, col: "rgba(180,220,245," + (0.2 + 0.25 * t) + ")" }, 0.32);
+        lo: hexLerp("#12324a", "#6a7d8c", chill)
+      }, { scale: 1.13, col: "rgba(180,220,245," + (0.28 + 0.25 * t) + ")" }, 0.32);
       ctx.save();
       clipGlobe(ctx, s.cx, s.cy, s.R);
       drawContinents(ctx, s.cx, s.cy, s.R, s.yaw, s.pitch, 1, false);
       // ice latitude: 78° at start → 0° (whole planet) at the end
-      var edge = lerp(78, 0, t);
+      var edge = lerp(60, 0, Math.pow(Math.max(0, t), 0.55));
       drawIceCaps(ctx, s.cx, s.cy, s.R, s.yaw, s.pitch, edge, t > 0.7 ? "#f7fbff" : "#e8f1f8");
       ctx.restore();
       if (s.endKind === "done") {
@@ -731,10 +753,27 @@
     var storm = 0;
     // Mars-ish highlands as a couple of blobs in lon/lat
     var highlands = [
-      { color: "#b35a3a", poly: [[20, -110], [10, -90], [-10, -80], [-30, -100], [-20, -130], [10, -140], [20, -110]] },
-      { color: "#c36a42", poly: [[-10, 50], [-20, 80], [-40, 70], [-50, 40], [-30, 20], [-10, 50]] },
-      { color: "#a24e32", poly: [[40, -80], [20, -50], [5, -40], [15, -90], [40, -80]] }
+      { lat: 5, lon: -115, rlat: 32, rlon: 44, color: "#b35a3a" },
+      { lat: -28, lon: 55, rlat: 36, rlon: 56, color: "#c36a42" },
+      { lat: 18, lon: -40, rlat: 22, rlon: 34, color: "#a24e32" },
+      { lat: -8, lon: 145, rlat: 20, rlon: 30, color: "#b35a3a" }
     ];
+    function lonDiff(a, b) {
+      var d = (a - b + 540) % 360 - 180;
+      return d;
+    }
+    function marsLandAt(lat, lon) {
+      var i, h, u, v, best = 1e9;
+      for (i = 0; i < highlands.length; i++) {
+        h = highlands[i];
+        u = (lat - h.lat) / h.rlat;
+        v = lonDiff(lon, h.lon) / h.rlon;
+        best = Math.min(best, u * u + v * v);
+      }
+      if (best >= 1) return null;
+      var edge = Math.max(0, 1 - Math.sqrt(best));
+      return edge;
+    }
     return canvasVisual(stage, owner, function (ctx, s) {
       ctx.clearRect(0, 0, s.w, s.h);
       starfield(ctx, s.w, s.h, s.stars, s.yaw * 0.5);
@@ -748,24 +787,35 @@
       var hazeCol = t < 0.5
         ? "rgba(140,200,230," + (0.32 * (1 - t * 2)) + ")"
         : "rgba(210,140,90," + (0.16 * t) + ")";
-      drawGlobeBody(ctx, s.cx, s.cy, s.R, ocean, { scale: haze, col: hazeCol }, 0.38);
+      drawGlobeBody(ctx, s.cx, s.cy, s.R, ocean, { scale: haze, col: hazeCol }, 0.32);
       ctx.save();
       clipGlobe(ctx, s.cx, s.cy, s.R);
-      // northern ocean shrinks toward the pole
-      if (t < 0.92) {
-        var shore = lerp(8, 70, t);
-        var water = hexLerp("#2a7ca4", "#4a2a1c", t);
-        rasterGlobe(ctx, s.cx, s.cy, s.R, s.yaw, s.pitch, function (lat, lon) {
-          return lat >= shore ? water : null;
-        });
-      }
-      highlands.forEach(function (h) {
-        var pts = projectLand(h.poly, s.yaw, s.pitch, s.cx, s.cy, s.R, 0, 0);
-        fillPoly(ctx, pts, hexLerp("#5a7a48", h.color, t));
+      var shore = lerp(42, 74, t);
+      var water = hexLerp("#2a7ca4", "#3a2018", t);
+      var wetLand = hexLerp("#5a7a48", "#b35a3a", t);
+      var dryLand = hexLerp("#6a8a50", "#c36a42", t);
+      // Offset yaw so the main highlands sit on the near side.
+      var myaw = s.yaw + 0.95;
+      var dust = hexLerp("#3d5c44", "#8a4a32", t);
+      rasterGlobe(ctx, s.cx, s.cy, s.R, myaw, s.pitch, function (lat, lon) {
+        var e = marsLandAt(lat, lon);
+        if (e != null) {
+          return hexLerp(dust, e > 0.18 ? hexLerp(wetLand, dryLand, 1 - e) : hexLerp(wetLand, dryLand, 0.35), Math.min(1, e * 1.6));
+        }
+        if (t < 0.92 && lat >= shore) return water;
+        return dust;
       });
-      // polar ice always a little, bigger when still wet
-      drawIceCaps(ctx, s.cx, s.cy, s.R, s.yaw, s.pitch, lerp(68, 82, t), "#f0f4f8");
-      drawClouds(ctx, s.cx, s.cy, s.R, s.yaw + 0.3, s.pitch, 0.28 * (1 - t), CLOUD_BANDS);
+      // Soft terminator over the full surface so gaps never read as holes.
+      var shade = ctx.createRadialGradient(s.cx + s.R * 0.45, s.cy + s.R * 0.3, s.R * 0.2, s.cx, s.cy, s.R);
+      shade.addColorStop(0, "rgba(0,0,0,0)");
+      shade.addColorStop(1, "rgba(0,0,0,0.32)");
+      ctx.fillStyle = shade;
+      ctx.beginPath();
+      ctx.arc(s.cx, s.cy, s.R, 0, Math.PI * 2);
+      ctx.fill();
+      // polar ice always a little, smaller as the air thins
+      drawIceCaps(ctx, s.cx, s.cy, s.R, myaw, s.pitch, lerp(68, 82, t), "#f0f4f8");
+      drawClouds(ctx, s.cx, s.cy, s.R, myaw + 0.3, s.pitch, 0.28 * (1 - t), CLOUD_BANDS);
       if (s.endKind === "done") {
         // dust storm sweep
         storm = Math.min(1, s.endT / 0.8);
@@ -1083,57 +1133,76 @@
     function paint() {
       var w = cv.css(), h = cv.css(), ctx = cv.ctx;
       ctx.clearRect(0, 0, w, h);
-      var cx = w / 2, cy = h / 2;
-      var s = w / 70;
-      // film reel wheels
+      var inset = w * 0.08;
+      var stickH = w * 0.12;
+      var filmTop = h * 0.73;
+      var filmH = Math.max(6, h * 0.075);
+      var reelR = Math.max(7, h * 0.075);
+      var reelY = h - reelR - 2;
+      var bx = inset;
+      var by = inset + stickH;
+      var bw = w - inset * 2;
+      var bh = filmTop - w * 0.03 - by;
+      if (bh < w * 0.28) bh = w * 0.28;
+
       function reel(x, y, ang) {
         ctx.save();
         ctx.translate(x, y);
         ctx.rotate(ang);
         ctx.beginPath();
-        ctx.arc(0, 0, 8 * s, 0, Math.PI * 2);
+        ctx.arc(0, 0, reelR, 0, Math.PI * 2);
         ctx.fillStyle = "#3B4252";
         ctx.fill();
         ctx.strokeStyle = "#D8DEE9";
-        ctx.lineWidth = 1;
+        ctx.lineWidth = Math.max(1, w * 0.008);
         ctx.stroke();
         var i;
         ctx.strokeStyle = "#88C0D0";
         for (i = 0; i < 6; i++) {
           ctx.beginPath();
           ctx.moveTo(0, 0);
-          ctx.lineTo(Math.cos(i * Math.PI / 3) * 7 * s, Math.sin(i * Math.PI / 3) * 7 * s);
+          ctx.lineTo(Math.cos(i * Math.PI / 3) * reelR * 0.82, Math.sin(i * Math.PI / 3) * reelR * 0.82);
           ctx.stroke();
         }
         ctx.beginPath();
-        ctx.arc(0, 0, 1.6 * s, 0, Math.PI * 2);
+        ctx.arc(0, 0, reelR * 0.22, 0, Math.PI * 2);
         ctx.fillStyle = "#EBCB8B";
         ctx.fill();
         ctx.restore();
       }
-      reel(w * 0.22, h * 0.82, spin);
-      reel(w * 0.78, h * 0.82, -spin);
-      // film strip
+
+      // Film strip, then reels — both sit fully below the slate.
       ctx.fillStyle = "#2E3440";
-      ctx.fillRect(w * 0.1, h * 0.72, w * 0.8, 8 * s);
+      ctx.fillRect(inset, filmTop, w - inset * 2, filmH);
+      var hole = Math.max(2, filmH * 0.22);
+      var gap = hole * 2.1;
+      var offset = (spin * gap) % gap;
       var i, fx;
       ctx.fillStyle = "#ECEFF4";
-      for (i = 0; i < 9; i++) {
-        fx = w * 0.12 + ((i * 7 * s) + (spin * 12) % (7 * s));
-        if (fx < w * 0.9) ctx.fillRect(fx, h * 0.735, 2.2 * s, 2 * s);
+      for (i = -1; i < 16; i++) {
+        fx = inset + 5 + i * gap + offset;
+        if (fx < inset + 2 || fx + hole > w - inset - 2) continue;
+        ctx.fillRect(fx, filmTop + filmH * 0.16, hole, hole);
+        ctx.fillRect(fx, filmTop + filmH - filmH * 0.16 - hole, hole, hole);
       }
-      // slate body
-      var bx = w * 0.14, by = h * 0.12, bw = w * 0.72, bh = h * 0.52;
+      reel(inset + reelR + 2, reelY, spin);
+      reel(w - inset - reelR - 2, reelY, -spin);
+
+      // Slate body
       ctx.fillStyle = "#2E3440";
       ctx.strokeStyle = "#D8DEE9";
-      ctx.lineWidth = 1.2;
+      ctx.lineWidth = Math.max(1, w * 0.008);
       ctx.beginPath();
-      ctx.rect(bx, by + 10 * s, bw, bh - 10 * s);
-      ctx.fill(); ctx.stroke();
-      // clapper stick
+      ctx.rect(bx, by, bw, bh);
+      ctx.fill();
+      ctx.stroke();
+
+      // Clapper stick hinged at the top edge of the slate
       ctx.save();
-      ctx.translate(bx, by + 10 * s);
-      var angle = endKind === "done" ? (-0.02 + (1 - Math.min(1, (now() - endT) / 180)) * -0.55) : (running && !frozen && !reduced ? -0.28 : -0.08);
+      ctx.translate(bx, by);
+      var angle = endKind === "done"
+        ? (-0.02 + (1 - Math.min(1, (now() - endT) / 180)) * -0.55)
+        : (running && !frozen && !reduced ? -0.28 : -0.08);
       if (endKind === "done" && (now() - endT) > 180) angle = 0;
       ctx.rotate(angle);
       var stripes = ["#2E3440", "#ECEFF4", "#BF616A", "#ECEFF4", "#2E3440", "#EBCB8B", "#ECEFF4"];
@@ -1141,21 +1210,34 @@
       stripes.forEach(function (col, n) {
         ctx.fillStyle = col;
         ctx.beginPath();
-        ctx.moveTo(n * sw, -10 * s);
-        ctx.lineTo((n + 1) * sw, -10 * s);
-        ctx.lineTo((n + 1) * sw + 6 * s, 0);
-        ctx.lineTo(n * sw + 6 * s, 0);
+        ctx.moveTo(n * sw, -stickH);
+        ctx.lineTo((n + 1) * sw, -stickH);
+        ctx.lineTo((n + 1) * sw + stickH * 0.45, 0);
+        ctx.lineTo(n * sw + stickH * 0.45, 0);
         ctx.closePath();
         ctx.fill();
       });
       ctx.restore();
-      // slate text
+
+      // Slate text is clipped inside the body so it can never hit the film or reels.
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(bx + 1, by + 1, bw - 2, bh - 2);
+      ctx.clip();
+      var font = Math.max(8, Math.min(bh * 0.2, bw * 0.12));
+      ctx.font = "600 " + font + "px ui-monospace, Menlo, monospace";
       ctx.fillStyle = "#ECEFF4";
-      ctx.font = "600 " + Math.max(8, Math.min(13, w * 0.08)) + "px ui-monospace, Menlo, monospace";
       ctx.textAlign = "left";
-      ctx.fillText("SCN  1", bx + 6 * s, by + 24 * s);
-      ctx.fillText("TK   " + (endKind === "done" ? "OK" : endKind === "error" ? "NG" : endKind === "stop" ? "CUT" : "1"), bx + 6 * s, by + 35 * s);
-      ctx.fillText("FR  " + pad(Math.floor(frameN) % 24) + ":" + pad(Math.floor(frameN / 24) % 100), bx + 6 * s, by + 46 * s);
+      ctx.textBaseline = "middle";
+      var tx = bx + bw * 0.1;
+      var row = bh / 4;
+      var tk = endKind === "done" ? "OK" : endKind === "error" ? "NG" : endKind === "stop" ? "CUT" : "1";
+      var fr = pad(Math.floor(frameN) % 24) + ":" + pad(Math.floor(frameN / 24) % 100);
+      ctx.fillText("SCN  1", tx, by + row);
+      ctx.fillText("TK   " + tk, tx, by + row * 2);
+      ctx.fillText("FR   " + fr, tx, by + row * 3);
+      ctx.restore();
+
       if (endKind === "stop") { ctx.fillStyle = "rgba(0,0,0,0.38)"; ctx.fillRect(0, 0, w, h); }
       if (endKind === "error") { ctx.fillStyle = "rgba(140,20,18,0.45)"; ctx.fillRect(0, 0, w, h); }
     }
@@ -1205,9 +1287,17 @@
   /* ------------------------------------------------------------------ */
   function applySize(root, size) {
     size = Math.max(48, Number(size) || 70);
+    // Size the cube so its bounding sphere (side * sqrt(3)/2), orbit tilt,
+    // mid-turn swing and a little perspective enlargement stay inside the stage.
+    // Do not use a CSS scale() on the 3D orbit — preserve-3d + scale inflates
+    // layer turns and getBoundingClientRect, which is what overflowed the stage.
+    var side = size * 0.94 / (Math.sqrt(3) * 1.16);
+    var cubie = side * 19 / 60;
+    var gap = Math.max(0.5, side * 1.5 / 60);
     root.style.setProperty("--tk-size", size + "px");
-    root.style.setProperty("--tk-cubie", (size * 19 / 70).toFixed(2) + "px");
-    root.style.setProperty("--tk-gap", Math.max(0.8, size * 1.5 / 70).toFixed(2) + "px");
+    root.style.setProperty("--tk-cubie", cubie.toFixed(2) + "px");
+    root.style.setProperty("--tk-gap", gap.toFixed(2) + "px");
+    root.style.setProperty("--tk-fit", "1");
     return size;
   }
 

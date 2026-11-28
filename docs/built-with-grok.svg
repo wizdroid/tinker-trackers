@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="168" height="28" role="img" aria-label="Built with Grok">
+  <rect width="168" height="28" rx="4" fill="#2E3440"/>
+  <rect width="54" height="28" rx="4" fill="#5E81AC"/>
+  <rect x="46" width="12" height="28" fill="#5E81AC"/>
+  <text x="10" y="19" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700" fill="#ECEFF4">Built</text>
+  <text x="64" y="19" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700" fill="#EBCB8B">with Grok</text>
+</svg>

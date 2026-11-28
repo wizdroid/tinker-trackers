@@ -16,8 +16,22 @@
     "./trackers.css": "./src/trackers.css",
     "./src/trackers.css": "./src/trackers.css"
   },
-  "files": ["src", "demo", "docs", "README.md", "LICENSE"],
-  "keywords": ["progress", "tracker", "animation", "canvas", "rubik", "vanilla-js"],
+  "files": [
+    "src",
+    "demo",
+    "docs",
+    "README.md",
+    "LICENSE",
+    "CREDITS.md"
+  ],
+  "keywords": [
+    "progress",
+    "tracker",
+    "animation",
+    "canvas",
+    "rubik",
+    "vanilla-js"
+  ],
   "repository": {
     "type": "git",
     "url": "https://github.com/wizdroid/tinker-trackers.git"

@@ -3,3 +3,6 @@ node_modules/
 __pycache__/
 *.pyc
 .cache/
+
+# Theme/size inspection grids (regenerate with test/review_shots.py)
+docs/review/

@@ -4,8 +4,9 @@
   align-items: center;
   gap: 10px;
   --tk-size: 70px;
-  --tk-cubie: 19px;
-  --tk-gap: 1.5px;
+  --tk-cubie: 10.37px;
+  --tk-gap: 0.82px;
+  --tk-fit: 1;
   --tk-plastic: var(--nord0, var(--n0, #2E3440));
   --tk-u: #ECEFF4;
   --tk-d: #EBCB8B;
@@ -36,7 +37,7 @@
   width: var(--tk-size);
   height: var(--tk-size);
   position: relative;
-  overflow: visible;
+  overflow: hidden;
   perspective: calc(var(--tk-size) * 4.57);
   perspective-origin: 50% 46%;
 }
@@ -51,6 +52,7 @@
   width: 100%;
   height: 100%;
   transform-style: preserve-3d;
+  transform: rotateX(-22deg) rotateY(28deg);
   animation: tk-orbit 18s linear infinite;
 }
 .tk.is-frozen .tk-orbit,
@@ -211,7 +213,7 @@
 .tk-picker:focus-visible { outline: 2px solid var(--tk-accent); outline-offset: 2px; }
 
 @media (max-width: 640px) {
-  .tk { flex-direction: column; gap: 8px; --tk-size: 60px; --tk-cubie: 16px; --tk-gap: 1px; }
+  .tk { flex-direction: column; gap: 8px; --tk-size: 60px; --tk-cubie: 8.89px; --tk-gap: 0.70px; }
   .tk-track { width: 100%; }
   .tk-picker { max-width: none; }
 }

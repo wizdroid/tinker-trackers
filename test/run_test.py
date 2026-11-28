@@ -86,6 +86,44 @@ def main():
         page.select_option("#selSize", "180")
         page.wait_for_timeout(200)
 
+        def cube_covers_text(size):
+            page.select_option("#selSize", size)
+            page.wait_for_timeout(250)
+            return page.evaluate("""() => {
+              const tk = document.querySelector('.tk[data-type=rubik]');
+              const card = tk.closest('.card') || tk.parentElement;
+              const stage = tk.querySelector('.tk-stage');
+              const track = tk.querySelector('.tk-track');
+              const blurb = card.querySelector('.blurb, p');
+              const title = card.querySelector('h2');
+              const st = getComputedStyle(stage);
+              const cubie = parseFloat(getComputedStyle(tk).getPropertyValue('--tk-cubie')) || 0;
+              const sizePx = parseFloat(getComputedStyle(tk).getPropertyValue('--tk-size')) || 0;
+              function box(el) { return el ? el.getBoundingClientRect() : null; }
+              function hit(a, b, pad) {
+                if (!a || !b) return false;
+                return a.left < b.right - pad && a.right > b.left + pad
+                    && a.top < b.bottom - pad && a.bottom > b.top + pad;
+              }
+              const sr = box(stage), tr = box(track), br = box(blurb), hr = box(title);
+              // A fitted cubie must be smaller than the old overflowing 19/70 ratio.
+              const oldCubie = sizePx * 19 / 70;
+              return {
+                overflowHidden: st.overflow === 'hidden' || st.overflowX === 'hidden',
+                cubieFits: cubie > 0 && cubie < oldCubie * 0.85,
+                hitsTrack: hit(sr, tr, 1),
+                hitsBlurb: hit(sr, br, 1),
+                hitsTitle: hit(sr, hr, 1),
+                cubie, sizePx
+              };
+            }""")
+        for sz in ("70", "120", "180"):
+            info = cube_covers_text(sz)
+            check(f"rubik stage clips overflow at {sz}", info and info["overflowHidden"])
+            check(f"rubik cubie is fitted to the stage at {sz}", info and info["cubieFits"])
+            check(f"rubik stage does not cover progress text at {sz}", info and not info["hitsTrack"])
+            check(f"rubik stage does not cover the card blurb at {sz}", info and not info["hitsBlurb"] and not info["hitsTitle"])
+
         page.click("#btnDone")
         page.wait_for_function(
             '[...document.querySelectorAll(".tk")].every(e => e.getAttribute("data-state")==="done")',

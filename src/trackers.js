@@ -5,7 +5,7 @@
 (function (global) {
   "use strict";
 
-  var VERSION = "1.0.0";
+  var VERSION = "1.1.0";
   var DEFAULT_TYPE = "rubik";
   var PHASES = {
     loading: "Loading model",
@@ -16,14 +16,26 @@
     error: "Error"
   };
   var TYPE_META = [
-    { id: "rubik",     group: "classic", label: "Rubik's cube",  blurb: "A real 3x3 cube that scrambles with layer turns and solves itself when the job finishes." },
-    { id: "pangaea",   group: "cosmic",  label: "Pangaea",       blurb: "A supercontinent on a spinning globe drifts apart into today's continents." },
-    { id: "snowball",  group: "cosmic",  label: "Snowball Earth", blurb: "Ice caps creep from the poles until the planet is a gleaming ice ball." },
-    { id: "mars",      group: "cosmic",  label: "Mars",          blurb: "A blue, cloudy, habitable Mars dries into the red planet we know." },
-    { id: "pulsar",    group: "cosmic",  label: "Pulsar",        blurb: "A neutron star whose lighthouse beams spin faster as tokens stream." },
-    { id: "blackhole", group: "cosmic",  label: "Black hole",    blurb: "An accretion disk swells around a lensed starfield; jets fire at the end." },
-    { id: "reel",      group: "classic", label: "Clapperboard",  blurb: "A film slate and ticking reel — made for video prompt tools. Claps on done." },
-    { id: "tetris",    group: "classic", label: "Tetris",        blurb: "Streamed words become falling tetrominoes; lines clear as you go." }
+    { id: "rubik",       group: "classic", label: "Rubik's cube",   blurb: "A real 3x3 cube that scrambles with layer turns and solves itself when the job finishes." },
+    { id: "pangaea",     group: "cosmic",  label: "Pangaea",        blurb: "A supercontinent on a spinning globe drifts apart into today's continents." },
+    { id: "snowball",    group: "cosmic",  label: "Snowball Earth", blurb: "Ice caps creep from the poles until the planet is a gleaming ice ball." },
+    { id: "mars",        group: "cosmic",  label: "Mars",           blurb: "A blue, cloudy, habitable Mars dries into the red planet we know." },
+    { id: "pulsar",      group: "cosmic",  label: "Pulsar",         blurb: "A neutron star whose lighthouse beams spin faster as tokens stream." },
+    { id: "blackhole",   group: "cosmic",  label: "Black hole",     blurb: "An accretion disk swells around a lensed starfield; jets fire at the end." },
+    { id: "solar",       group: "cosmic",  label: "Solar system",   blurb: "A miniature orrery: planets lock into orbit as the system assembles." },
+    { id: "dna",         group: "cosmic",  label: "DNA helix",      blurb: "A double helix whose base pairs assemble up the rungs as tokens stream." },
+    { id: "reel",        group: "classic", label: "Clapperboard",   blurb: "A film slate and ticking reel — made for video prompt tools. Claps on done." },
+    { id: "tetris",      group: "classic", label: "Tetris",         blurb: "Streamed words become falling tetrominoes; lines clear as you go." },
+    { id: "hourglass",   group: "classic", label: "Hourglass",      blurb: "Sand falls from the upper bulb; the glass flips when the phase changes." },
+    { id: "typewriter",  group: "classic", label: "Typewriter",     blurb: "A carriage types across the page and the bell dings when the job finishes." },
+    { id: "flipclock",   group: "classic", label: "Flip-clock",     blurb: "Split-flap digits count percent; they land on 100 when the job finishes." },
+    { id: "vinyl",       group: "classic", label: "Vinyl",          blurb: "A record spins while the tonearm tracks inward, then lifts at the end." },
+    { id: "scope",       group: "playful", label: "Oscilloscope",   blurb: "A phosphor trace whose frequency and amplitude follow tok/s." },
+    { id: "pacman",      group: "playful", label: "Pac-Man",        blurb: "Pac-Man eats a ring of pellets; the last bite clears the board." },
+    { id: "coffee",      group: "playful", label: "Coffee cup",     blurb: "A cup fills with coffee and steam; a heart appears in the foam on done." },
+    { id: "domino",      group: "playful", label: "Dominoes",       blurb: "A chain of dominoes tips over, tile by tile, as progress advances." },
+    { id: "kaleido",     group: "playful", label: "Kaleidoscope",   blurb: "A six-fold pattern blooms and locks into a jewel when the job finishes." },
+    { id: "origami",     group: "playful", label: "Origami crane",  blurb: "A square of paper folds, step by step, into a crane that takes off." }
   ];
   var TYPE_IDS = TYPE_META.map(function (t) { return t.id; });
 
@@ -1285,6 +1297,950 @@
     };
   }
 
+
+  function tkCols(root) {
+    root = root || document.documentElement;
+    return {
+      accent: cssColor(root, "--tk-accent", "#88C0D0"),
+      ok: cssColor(root, "--tk-ok", "#A3BE8C"),
+      warn: cssColor(root, "--tk-warn", "#EBCB8B"),
+      danger: cssColor(root, "--tk-danger", "#BF616A"),
+      text: cssColor(root, "--tk-text", "#ECEFF4"),
+      muted: cssColor(root, "--tk-muted", "#81A1C1"),
+      bg: cssColor(root, "--tk-bg", "#2E3440"),
+      surface: cssColor(root, "--tk-surface", "#3B4252"),
+      border: cssColor(root, "--tk-border", "#4C566A")
+    };
+  }
+  function lerpPts(a, b, t) {
+    var i, out = [];
+    for (i = 0; i < a.length; i++) out.push([lerp(a[i][0], b[i][0], t), lerp(a[i][1], b[i][1], t)]);
+    return out;
+  }
+  function fillPath(ctx, pts, color, close) {
+    if (!pts || !pts.length) return;
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    var i;
+    for (i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+    if (close !== false) ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+  }
+
+  /* ----- Hourglass: sand falls; the glass flips on a phase change. ----- */
+
+  function visualHourglass(stage, owner) {
+    var lastPhase = null, flip = 0, flipFrom = 0, flipT = 1;
+    var grains = [];
+    var i;
+    for (i = 0; i < 14; i++) grains.push({ x: (Math.random() - 0.5), y: Math.random(), v: 0.6 + Math.random() * 0.8 });
+    return canvasVisual(stage, owner, function (ctx, s) {
+      var C = tkCols(owner.root);
+      var t = s.endKind === "done" ? 1 : s.progress;
+      if (lastPhase == null) lastPhase = s.phase;
+      if (s.phase !== lastPhase && (s.phase === "thinking" || s.phase === "writing")) {
+        lastPhase = s.phase;
+        if (!s.reduced && s.endKind !== "done") { flipFrom = 0; flipT = 0; }
+      }
+      if (s.endKind === "done") {
+        // Finish any in-flight flip, then stand upright — the glass is 180°-symmetric.
+        flipT = Math.min(1, flipT + s.dt * 3);
+        var eDone = flipT * flipT * (3 - 2 * flipT);
+        flip = flipFrom + Math.PI * (1 - eDone);
+        if (flipT >= 1) flip = 0;
+      } else if (flipT < 1) {
+        flipT = Math.min(1, flipT + s.dt * 2.2);
+        var e = flipT * flipT * (3 - 2 * flipT);
+        flip = flipFrom + Math.PI * e;
+        if (flipT >= 1) flip = 0;
+      } else {
+        flip = 0;
+      }
+      var cx = s.cx, cy = s.cy, R = s.R * 0.95;
+      ctx.clearRect(0, 0, s.w, s.h);
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(flip);
+      ctx.strokeStyle = C.border;
+      ctx.lineWidth = Math.max(1.2, R * 0.06);
+      ctx.strokeRect(-R * 0.58, -R * 0.88, R * 1.16, Math.max(1.2, R * 0.08));
+      ctx.strokeRect(-R * 0.58, R * 0.80, R * 1.16, Math.max(1.2, R * 0.08));
+      ctx.beginPath();
+      ctx.moveTo(-R * 0.48, -R * 0.80);
+      ctx.lineTo(R * 0.48, -R * 0.80);
+      ctx.lineTo(R * 0.08, 0);
+      ctx.lineTo(R * 0.48, R * 0.80);
+      ctx.lineTo(-R * 0.48, R * 0.80);
+      ctx.lineTo(-R * 0.08, 0);
+      ctx.closePath();
+      ctx.fillStyle = "rgba(136,192,208,0.12)";
+      ctx.fill();
+      ctx.strokeStyle = C.accent;
+      ctx.lineWidth = Math.max(1, R * 0.045);
+      ctx.stroke();
+      ctx.save();
+      ctx.clip();
+      var sand = C.warn;
+      var topH = (1 - t) * R * 0.58;
+      if (topH > 1) {
+        ctx.beginPath();
+        ctx.moveTo(-R * 0.44, -R * 0.80);
+        ctx.lineTo(R * 0.44, -R * 0.80);
+        var tw = lerp(0.1, 0.44, topH / (R * 0.58));
+        ctx.lineTo(R * tw, -R * 0.80 + topH);
+        ctx.lineTo(-R * tw, -R * 0.80 + topH);
+        ctx.closePath();
+        ctx.fillStyle = sand;
+        ctx.fill();
+      }
+      var botH = t * R * 0.58;
+      if (botH > 1) {
+        var bw = lerp(0.1, 0.44, botH / (R * 0.58));
+        ctx.beginPath();
+        ctx.moveTo(-R * 0.44, R * 0.80);
+        ctx.lineTo(R * 0.44, R * 0.80);
+        ctx.lineTo(R * bw, R * 0.80 - botH);
+        ctx.lineTo(-R * bw, R * 0.80 - botH);
+        ctx.closePath();
+        ctx.fillStyle = sand;
+        ctx.fill();
+      }
+      if (s.running && !s.frozen && !s.reduced && t < 0.99 && t > 0.02) {
+        grains.forEach(function (g) {
+          g.y += g.v * s.dt * 1.8;
+          if (g.y > 1) { g.y = 0; g.x = (Math.random() - 0.5) * 0.6; }
+          ctx.globalAlpha = 0.9;
+          ctx.fillStyle = sand;
+          var gy = (g.y - 0.5) * R * 1.4;
+          ctx.fillRect(g.x * R * 0.12 - R * 0.03, gy, Math.max(1.2, R * 0.055), Math.max(1.2, R * 0.055));
+        });
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = sand;
+        ctx.fillRect(-R * 0.045, -R * 0.12, R * 0.09, R * 0.24);
+      }
+      ctx.restore();
+      ctx.restore();
+      if (s.endKind === "done") {
+        var glow = Math.min(1, s.endT / 0.35);
+        ctx.strokeStyle = "rgba(235,203,139," + (0.7 * glow) + ")";
+        ctx.lineWidth = Math.max(1.5, R * 0.06);
+        ctx.beginPath();
+        ctx.arc(cx, cy, Math.min(s.w, s.h) * 0.46, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    });
+  }
+
+  function visualScope(stage, owner) {
+    var trace = [];
+    return canvasVisual(stage, owner, function (ctx, s) {
+      var C = tkCols(owner.root);
+      var t = s.endKind === "done" ? 1 : s.progress;
+      var w = s.w, h = s.h, m = Math.max(3, w * 0.08);
+      ctx.clearRect(0, 0, w, h);
+      // Bezel
+      ctx.fillStyle = C.bg;
+      ctx.strokeStyle = C.border;
+      ctx.lineWidth = Math.max(1, w * 0.025);
+      ctx.beginPath();
+      ctx.rect(m * 0.4, m * 0.4, w - m * 0.8, h - m * 0.8);
+      ctx.fill();
+      ctx.stroke();
+      var x0 = m, y0 = m, bw = w - 2 * m, bh = h - 2 * m;
+      ctx.fillStyle = "#0b1410";
+      ctx.fillRect(x0, y0, bw, bh);
+      // Grid
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x0, y0, bw, bh);
+      ctx.clip();
+      ctx.strokeStyle = "rgba(80,160,90,0.28)";
+      ctx.lineWidth = Math.max(0.5, w * 0.008);
+      var g, i;
+      for (g = 1; g < 4; g++) {
+        ctx.beginPath();
+        ctx.moveTo(x0, y0 + bh * g / 4);
+        ctx.lineTo(x0 + bw, y0 + bh * g / 4);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(x0 + bw * g / 4, y0);
+        ctx.lineTo(x0 + bw * g / 4, y0 + bh);
+        ctx.stroke();
+      }
+      var rate = Math.max(0, s.rate || 0);
+      var freq = (s.phase === "loading" || s.phase === "thinking")
+        ? 5 + Math.sin(s.elapsed / 200) * 2
+        : 3 + Math.min(14, rate / 8);
+      var amp = (s.phase === "loading" || s.phase === "thinking")
+        ? 0.22 + 0.08 * Math.sin(s.elapsed / 140)
+        : 0.18 + Math.min(0.28, rate / 180);
+      if (s.endKind === "done") { freq = 4; amp = lerp(amp, 0.08, Math.min(1, s.endT / 0.5)); }
+      if (s.reduced) freq = 4;
+      var mid = y0 + bh / 2;
+      var reveal = Math.max(0.04, t) * bw;
+      ctx.beginPath();
+      var steps = Math.max(24, Math.floor(bw));
+      for (i = 0; i <= steps; i++) {
+        var u = i / steps;
+        if (u * bw > reveal + 1) break;
+        var x = x0 + u * bw;
+        var noise = (s.phase === "loading" || s.phase === "thinking") && !s.reduced
+          ? (Math.sin(u * 40 + s.elapsed / 30) * 0.08)
+          : 0;
+        var y = mid - Math.sin(u * freq * Math.PI * 2 + (s.reduced ? 0 : s.elapsed / 180 * freq)) * amp * bh - noise * bh;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = C.ok;
+      ctx.shadowColor = C.ok;
+      ctx.shadowBlur = Math.max(2, w * 0.04);
+      ctx.lineWidth = Math.max(1.2, w * 0.025);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+      // Scan head
+      if (t < 1 || (s.endKind === "done" && s.endT < 0.4)) {
+        var sx = x0 + reveal;
+        ctx.fillStyle = "#ECFFD0";
+        ctx.beginPath();
+        ctx.arc(sx, mid - Math.sin(t * freq * Math.PI * 2 + (s.reduced ? 0 : s.elapsed / 180 * freq)) * amp * bh, Math.max(1.4, w * 0.03), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+      if (s.endKind === "done") {
+        var k = Math.min(1, s.endT / 0.35);
+        ctx.strokeStyle = "rgba(163,190,140," + (0.85 * k) + ")";
+        ctx.lineWidth = Math.max(1.5, w * 0.03);
+        ctx.strokeRect(m * 0.4, m * 0.4, w - m * 0.8, h - m * 0.8);
+      }
+    });
+  }
+
+  /* ----- Typewriter: carriage advances; a bell dings on done. ----- */
+  function visualTypewriter(stage, owner) {
+    var chars = 0;
+    return canvasVisual(stage, owner, function (ctx, s) {
+      var C = tkCols(owner.root);
+      var t = s.endKind === "done" ? 1 : s.progress;
+      var w = s.w, h = s.h;
+      ctx.clearRect(0, 0, w, h);
+      if (s.running && !s.frozen) chars = Math.max(chars, Math.floor(t * 48));
+      if (s.endKind === "done") chars = 48;
+      var bodyY = h * 0.52, bodyH = h * 0.36, bodyX = w * 0.08, bodyW = w * 0.84;
+      // Paper
+      var paperX = w * 0.14, paperY = h * 0.1, paperW = w * 0.72, paperH = h * 0.48;
+      ctx.fillStyle = "#ECEFF4";
+      ctx.fillRect(paperX, paperY, paperW, paperH);
+      ctx.strokeStyle = C.border;
+      ctx.lineWidth = Math.max(0.8, w * 0.012);
+      ctx.strokeRect(paperX, paperY, paperW, paperH);
+      // Typed "text" as small blocks in rows
+      var cols = 8, rows = 4, i, r, c;
+      var cellW = paperW * 0.8 / cols, cellH = paperH * 0.7 / rows;
+      var ox = paperX + paperW * 0.1, oy = paperY + paperH * 0.12;
+      ctx.fillStyle = "#2E3440";
+      var show = chars;
+      for (i = 0; i < show && i < cols * rows; i++) {
+        r = Math.floor(i / cols); c = i % cols;
+        var cw = cellW * (0.45 + ((i * 17) % 5) * 0.1);
+        ctx.fillRect(ox + c * cellW, oy + r * cellH, cw, Math.max(1.2, cellH * 0.35));
+      }
+      // Carriage
+      var line = Math.min(rows - 1, Math.floor(Math.max(0, chars - 1) / cols));
+      var col = chars % cols;
+      var carX = ox + col * cellW;
+      var carY = oy + line * cellH;
+      if (s.endKind === "done") { carX = ox; carY = oy + (rows - 1) * cellH; }
+      ctx.fillStyle = C.accent;
+      ctx.fillRect(carX - 1, carY - Math.max(1, h * 0.015), Math.max(3, w * 0.07), Math.max(2, h * 0.04));
+      // Body
+      ctx.fillStyle = C.surface;
+      ctx.strokeStyle = C.border;
+      ctx.lineWidth = Math.max(1, w * 0.02);
+      ctx.beginPath();
+      ctx.rect(bodyX, bodyY, bodyW, bodyH);
+      ctx.fill();
+      ctx.stroke();
+      // Keys
+      var k, kx, ky;
+      ctx.fillStyle = C.warn;
+      for (k = 0; k < 9; k++) {
+        kx = bodyX + bodyW * 0.12 + (k % 5) * bodyW * 0.14;
+        ky = bodyY + bodyH * 0.28 + Math.floor(k / 5) * bodyH * 0.32;
+        ctx.beginPath();
+        ctx.arc(kx, ky, Math.max(1.4, w * 0.028), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Bell — rings on done
+      var bx = bodyX + bodyW * 0.88, by = bodyY + bodyH * 0.28, br = Math.max(3, w * 0.055);
+      ctx.fillStyle = C.warn;
+      ctx.beginPath();
+      ctx.arc(bx, by, br, Math.PI, 0);
+      ctx.fill();
+      ctx.fillRect(bx - br * 0.15, by, br * 0.3, br * 0.55);
+      if (s.endKind === "done") {
+        var ding = Math.max(0.25, 1 - Math.min(1, s.endT / 1.3));
+        var wave;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, 0, w, h);
+        ctx.clip();
+        for (wave = 1; wave <= 3; wave++) {
+          ctx.strokeStyle = "rgba(235,203,139," + (0.75 * ding / wave) + ")";
+          ctx.lineWidth = Math.max(0.8, w * 0.015);
+          ctx.beginPath();
+          ctx.arc(bx, by - br * 0.1, br + wave * w * 0.045 * (0.5 + Math.min(0.8, s.endT)), -Math.PI * 0.95, -Math.PI * 0.05);
+          ctx.stroke();
+        }
+        ctx.restore();
+        ctx.fillStyle = "rgba(235,203,139,0.55)";
+        ctx.beginPath();
+        ctx.arc(bx, by - br * 0.35, Math.max(1.2, br * 0.35), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
+  }
+
+  /* ----- DNA helix: base pairs assemble up the rungs as progress grows. ----- */
+  function visualDna(stage, owner) {
+    return canvasVisual(stage, owner, function (ctx, s) {
+      var C = tkCols(owner.root);
+      var t = s.endKind === "done" ? 1 : s.progress;
+      var w = s.w, h = s.h, cx = s.cx;
+      ctx.clearRect(0, 0, w, h);
+      var turns = 2.2;
+      var rot = s.reduced ? 0.4 : (s.elapsed / 900);
+      if (s.endKind === "done") rot += Math.min(1, s.endT) * 0.8;
+      var y0 = h * 0.1, y1 = h * 0.9, amp = w * 0.28;
+      var n = 28, i, p, y, a, x1, x2, z1, z2;
+      var assembled = Math.floor(t * n);
+      var pulse = s.endKind === "done" ? (0.5 + 0.5 * Math.sin(s.endT * 10)) : 0;
+      function pos(i, strand, rotOff) {
+        p = i / (n - 1);
+        y = y0 + p * (y1 - y0);
+        a = p * turns * Math.PI * 2 + rot + rotOff + strand * Math.PI;
+        return { x: cx + Math.cos(a) * amp, y: y, z: Math.sin(a) };
+      }
+      // Back rungs first, then strands, then front rungs — simple z sort per pair
+      for (i = 0; i < n; i++) {
+        var A = pos(i, 0, 0), B = pos(i, 1, 0);
+        if (i >= assembled && s.endKind !== "done") continue;
+        var alpha = 0.35 + 0.65 * (0.5 + 0.5 * ((A.z + B.z) * 0.5));
+        if (i === assembled - 1 && t < 1) alpha *= 0.7 + 0.3 * Math.sin(s.elapsed / 80);
+        ctx.strokeStyle = i % 2 === 0 ? C.accent : C.danger;
+        ctx.globalAlpha = alpha;
+        ctx.lineWidth = Math.max(1.2, w * 0.028);
+        ctx.beginPath();
+        ctx.moveTo(A.x, A.y);
+        ctx.lineTo(B.x, B.y);
+        ctx.stroke();
+        ctx.fillStyle = i % 2 === 0 ? C.accent : C.danger;
+        ctx.beginPath(); ctx.arc(A.x, A.y, Math.max(1.2, w * 0.028), 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(B.x, B.y, Math.max(1.2, w * 0.028), 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      // Strands
+      function drawStrand(strand, color) {
+        ctx.beginPath();
+        for (i = 0; i < n; i++) {
+          var P = pos(i, strand, 0);
+          if (i === 0) ctx.moveTo(P.x, P.y); else ctx.lineTo(P.x, P.y);
+        }
+        ctx.strokeStyle = color;
+        ctx.lineWidth = Math.max(1.4, w * 0.035);
+        ctx.stroke();
+      }
+      drawStrand(0, C.ok);
+      drawStrand(1, C.warn);
+      if (s.endKind === "done") {
+        var py = y0 + Math.min(1, s.endT / 0.7) * (y1 - y0);
+        ctx.strokeStyle = "rgba(236,239,244," + (0.7 * (1 - Math.min(1, s.endT / 0.7))) + ")";
+        ctx.lineWidth = Math.max(1.5, w * 0.04);
+        ctx.beginPath();
+        ctx.moveTo(cx - amp * 1.15, py);
+        ctx.lineTo(cx + amp * 1.15, py);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+    });
+  }
+
+  /* ----- Pac-Man eats a ring of pellets as progress advances. ----- */
+
+  function visualPacman(stage, owner) {
+    return canvasVisual(stage, owner, function (ctx, s) {
+      var C = tkCols(owner.root);
+      var t = s.endKind === "done" ? 1 : s.progress;
+      var w = s.w, cx = s.cx, cy = s.cy;
+      ctx.clearRect(0, 0, s.w, s.h);
+      var pr = Math.max(4, w * 0.105);
+      var margin = Math.max(2, w * 0.04);
+      var R = Math.max(8, w * 0.5 - pr - margin);
+      var n = 18, i, eaten = Math.floor(t * n);
+      var chomp = s.reduced || s.frozen ? 0.35 : (0.15 + 0.35 * Math.abs(Math.sin(s.elapsed / 70)));
+      if (s.endKind === "done") chomp = 0.05;
+      for (i = 0; i < n; i++) {
+        var a = -Math.PI / 2 + (i / n) * Math.PI * 2;
+        var dx = cx + Math.cos(a) * R, dy = cy + Math.sin(a) * R;
+        if (i < eaten) continue;
+        ctx.fillStyle = i === eaten ? C.warn : "#ECEFF4";
+        ctx.beginPath();
+        ctx.arc(dx, dy, Math.max(1.3, w * (i % 5 === 0 ? 0.032 : 0.02)), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      var pacA = -Math.PI / 2 + t * Math.PI * 2;
+      if (t < 0.98 && s.endKind !== "done") {
+        var gA = pacA + (2 * Math.PI / n) * 2.2;
+        var gx = cx + Math.cos(gA) * R, gy = cy + Math.sin(gA) * R;
+        var gR = Math.min(pr * 0.7, Math.max(3, w * 0.065));
+        ctx.fillStyle = "#B48EAD";
+        ctx.beginPath();
+        ctx.arc(gx, gy - gR * 0.15, gR * 0.85, Math.PI, 0);
+        ctx.lineTo(gx + gR * 0.85, gy + gR * 0.7);
+        ctx.lineTo(gx + gR * 0.4, gy + gR * 0.45);
+        ctx.lineTo(gx, gy + gR * 0.7);
+        ctx.lineTo(gx - gR * 0.4, gy + gR * 0.45);
+        ctx.lineTo(gx - gR * 0.85, gy + gR * 0.7);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = "#ECEFF4";
+        ctx.beginPath(); ctx.arc(gx - gR * 0.3, gy - gR * 0.15, gR * 0.22, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(gx + gR * 0.3, gy - gR * 0.15, gR * 0.22, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#2E3440";
+        ctx.beginPath(); ctx.arc(gx - gR * 0.25, gy - gR * 0.15, gR * 0.1, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(gx + gR * 0.35, gy - gR * 0.15, gR * 0.1, 0, Math.PI * 2); ctx.fill();
+      }
+      var px, py, face;
+      if (s.endKind === "done" && s.endT > 0.25) {
+        px = cx; py = cy; pr = pr * (1.15 + 0.08 * Math.sin(Math.min(1, s.endT) * Math.PI));
+        face = 0;
+        chomp = 0.12;
+      } else {
+        px = cx + Math.cos(pacA) * R;
+        py = cy + Math.sin(pacA) * R;
+        face = pacA + Math.PI / 2;
+      }
+      ctx.fillStyle = C.warn;
+      ctx.beginPath();
+      ctx.moveTo(px, py);
+      ctx.arc(px, py, pr, face + chomp, face + Math.PI * 2 - chomp);
+      ctx.closePath();
+      ctx.fill();
+      var ex = px + Math.cos(face - 0.8) * pr * 0.45;
+      var ey = py + Math.sin(face - 0.8) * pr * 0.45;
+      ctx.fillStyle = "#2E3440";
+      ctx.beginPath();
+      ctx.arc(ex, ey, Math.max(0.8, pr * 0.13), 0, Math.PI * 2);
+      ctx.fill();
+      if (s.endKind === "done") {
+        var spark = Math.max(0, 1 - s.endT / 0.7);
+        if (spark > 0) {
+          ctx.strokeStyle = "rgba(235,203,139," + (0.7 * spark) + ")";
+          ctx.lineWidth = Math.max(1.2, w * 0.025);
+          ctx.beginPath();
+          ctx.arc(cx, cy, pr * 1.45, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+    });
+  }
+
+  function visualCoffee(stage, owner) {
+    return canvasVisual(stage, owner, function (ctx, s) {
+      var C = tkCols(owner.root);
+      var t = s.endKind === "done" ? 1 : s.progress;
+      var w = s.w, h = s.h, cx = s.cx;
+      ctx.clearRect(0, 0, w, h);
+      var cupW = w * 0.55, cupH = h * 0.5, cupY = h * 0.32, cupX = cx - cupW / 2;
+      // Saucer
+      ctx.strokeStyle = C.text;
+      ctx.lineWidth = Math.max(1.2, w * 0.02);
+      ctx.beginPath();
+      ctx.ellipse(cx, cupY + cupH + h * 0.04, cupW * 0.62, h * 0.05, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(cx, cupY + cupH + h * 0.04, cupW * 0.42, h * 0.028, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      // Handle
+      ctx.beginPath();
+      ctx.arc(cupX + cupW + w * 0.01, cupY + cupH * 0.45, cupH * 0.28, -Math.PI * 0.55, Math.PI * 0.55, false);
+      ctx.lineWidth = Math.max(2, w * 0.04);
+      ctx.strokeStyle = C.text;
+      ctx.stroke();
+      // Cup body
+      ctx.beginPath();
+      ctx.moveTo(cupX + cupW * 0.06, cupY);
+      ctx.lineTo(cupX + cupW * 0.18, cupY + cupH);
+      ctx.quadraticCurveTo(cx, cupY + cupH + h * 0.04, cupX + cupW * 0.82, cupY + cupH);
+      ctx.lineTo(cupX + cupW * 0.94, cupY);
+      ctx.closePath();
+      ctx.fillStyle = C.surface;
+      ctx.fill();
+      ctx.strokeStyle = C.text;
+      ctx.lineWidth = Math.max(1.2, w * 0.02);
+      ctx.stroke();
+      // Coffee clip
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(cupX + cupW * 0.10, cupY + cupH * 0.08);
+      ctx.lineTo(cupX + cupW * 0.20, cupY + cupH * 0.92);
+      ctx.quadraticCurveTo(cx, cupY + cupH + h * 0.02, cupX + cupW * 0.80, cupY + cupH * 0.92);
+      ctx.lineTo(cupX + cupW * 0.90, cupY + cupH * 0.08);
+      ctx.closePath();
+      ctx.clip();
+      var fillTop = cupY + cupH * (0.92 - 0.78 * t);
+      ctx.fillStyle = "#3b2216";
+      ctx.fillRect(cupX, fillTop, cupW, cupY + cupH);
+      // Foam oval on the surface (room for latte art)
+      if (t > 0.12) {
+        var foamH = Math.max(3, h * 0.08);
+        ctx.fillStyle = s.endKind === "done" ? "#f3e6c8" : "#c9a36a";
+        ctx.beginPath();
+        ctx.ellipse(cx, fillTop + foamH * 0.45, cupW * 0.34, foamH, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if (s.endKind === "done") {
+        var hx = cx, hy = fillTop + h * 0.07;
+        var hr = w * 0.085 * Math.min(1, Math.max(0.55, s.endT / 0.2));
+        ctx.fillStyle = "#6b3a28";
+        ctx.beginPath();
+        ctx.moveTo(hx, hy + hr * 0.65);
+        ctx.bezierCurveTo(hx - hr * 1.15, hy - hr * 0.05, hx - hr * 0.55, hy - hr * 1.05, hx, hy - hr * 0.2);
+        ctx.bezierCurveTo(hx + hr * 0.55, hy - hr * 1.05, hx + hr * 1.15, hy - hr * 0.05, hx, hy + hr * 0.65);
+        ctx.fill();
+      }
+      ctx.restore();
+      // Steam
+      if (t > 0.2 && !s.reduced) {
+        var k, sy;
+        ctx.strokeStyle = "rgba(236,239,244,0.45)";
+        ctx.lineWidth = Math.max(1, w * 0.015);
+        for (k = 0; k < 3; k++) {
+          ctx.beginPath();
+          var sx0 = cx + (k - 1) * w * 0.08;
+          for (sy = 0; sy < 8; sy++) {
+            var yy = cupY - sy * h * 0.03;
+            var xx = sx0 + Math.sin(sy * 0.8 + s.elapsed / 200 + k) * w * 0.025;
+            if (sy === 0) ctx.moveTo(xx, cupY - 2); else ctx.lineTo(xx, yy);
+          }
+          ctx.globalAlpha = 0.35 + 0.35 * t;
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      }
+    });
+  }
+
+  /* ----- Domino chain: tiles tip over in sequence as progress advances. ----- */
+
+  function visualDomino(stage, owner) {
+    return canvasVisual(stage, owner, function (ctx, s) {
+      var C = tkCols(owner.root);
+      var t = s.endKind === "done" ? 1 : s.progress;
+      var w = s.w, h = s.h, n = 7, i;
+      ctx.clearRect(0, 0, w, h);
+      var tileH = h * 0.34, tileW = w * 0.07;
+      var x0 = w * 0.10;
+      // Leave room for the last tile to lie flat: xLast + tileH < w - margin
+      var spanX = w * 0.52;
+      for (i = 0; i < n; i++) {
+        var u = i / (n - 1);
+        var x = x0 + u * spanX;
+        var y = h * 0.68;
+        var start = i / n, span = 1 / n * 1.15;
+        var local = clamp((t - start) / span, 0, 1);
+        local = local * local * (3 - 2 * local);
+        var ang = local * Math.PI * 0.5;
+        if (s.endKind === "done" && s.endT > 0.2) {
+          ang = Math.PI * 0.5 + Math.sin((s.endT - 0.2) * 12) * 0.04 * Math.max(0, 1 - (s.endT - 0.2));
+        }
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(ang);
+        ctx.fillStyle = i % 2 ? C.surface : "#2E3440";
+        ctx.strokeStyle = C.text;
+        ctx.lineWidth = Math.max(0.8, w * 0.012);
+        ctx.beginPath();
+        ctx.rect(-tileW / 2, -tileH, tileW, tileH);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = C.text;
+        var pip = Math.max(0.8, tileW * 0.15);
+        ctx.beginPath(); ctx.arc(0, -tileH * 0.72, pip, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(0, -tileH * 0.22, pip, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = C.muted;
+        ctx.beginPath();
+        ctx.moveTo(-tileW * 0.32, -tileH * 0.48);
+        ctx.lineTo(tileW * 0.32, -tileH * 0.48);
+        ctx.stroke();
+        ctx.restore();
+      }
+      if (s.endKind === "done") {
+        var spark = Math.max(0, 1 - s.endT / 0.7);
+        ctx.fillStyle = "rgba(235,203,139," + (0.85 * (0.25 + 0.75 * spark)) + ")";
+        ctx.beginPath();
+        var ex = x0 + spanX + tileH + w * 0.02, ey = h * 0.68;
+        ex = Math.min(ex, w * 0.96);
+        ctx.arc(ex, ey, w * 0.045 * (0.5 + spark), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
+  }
+
+
+  function visualSolar(stage, owner) {
+    var planets = [
+      { r: 0.28, size: 0.055, speed: 2.1, color: "#D08770", at: 0.00 },
+      { r: 0.42, size: 0.08,  speed: 1.3, color: "#88C0D0", at: 0.12 },
+      { r: 0.56, size: 0.065, speed: 0.9, color: "#A3BE8C", at: 0.30 },
+      { r: 0.70, size: 0.10,  speed: 0.55, color: "#BF616A", at: 0.50 },
+      { r: 0.84, size: 0.07,  speed: 0.35, color: "#EBCB8B", at: 0.70 }
+    ];
+    return canvasVisual(stage, owner, function (ctx, s) {
+      var C = tkCols(owner.root);
+      var t = s.endKind === "done" ? 1 : s.progress;
+      var w = s.w, cx = s.cx, cy = s.cy, R = Math.min(s.w, s.h) * 0.42;
+      ctx.clearRect(0, 0, s.w, s.h);
+      starfield(ctx, s.w, s.h, s.stars, s.reduced ? 0 : s.yaw);
+      var sunR = R * 0.16;
+      var sun = ctx.createRadialGradient(cx, cy, 0, cx, cy, sunR * 2.1);
+      sun.addColorStop(0, "#fff6d0");
+      sun.addColorStop(0.35, "#EBCB8B");
+      sun.addColorStop(0.7, "#D08770");
+      sun.addColorStop(1, "rgba(208,135,112,0)");
+      ctx.fillStyle = sun;
+      ctx.beginPath();
+      ctx.arc(cx, cy, sunR * 2.1, 0, Math.PI * 2);
+      ctx.fill();
+      planets.forEach(function (p, i) {
+        var appear = clamp((t - p.at) / 0.14, 0, 1);
+        ctx.globalAlpha = 0.28 + 0.5 * appear;
+        ctx.strokeStyle = "rgba(236,239,244,0.55)";
+        ctx.lineWidth = Math.max(0.7, w * 0.01);
+        ctx.beginPath();
+        ctx.arc(cx, cy, p.r * R, 0, Math.PI * 2);
+        ctx.stroke();
+        if (appear > 0) {
+          var ang = (s.reduced ? i * 0.9 : s.elapsed / 700 * p.speed) + i;
+          var px = cx + Math.cos(ang) * p.r * R;
+          var py = cy + Math.sin(ang) * p.r * R;
+          ctx.globalAlpha = appear;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(px, py, Math.max(1.6, p.size * R), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      });
+      if (s.endKind === "done") {
+        var flare = Math.max(0, 1 - s.endT / 0.7);
+        ctx.strokeStyle = "rgba(235,203,139," + (0.7 * (0.35 + 0.65 * flare)) + ")";
+        ctx.lineWidth = Math.max(1, w * 0.02);
+        var k;
+        for (k = 0; k < 8; k++) {
+          var a = k * Math.PI / 4 + s.endT;
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(a) * sunR * 1.2, cy + Math.sin(a) * sunR * 1.2);
+          ctx.lineTo(cx + Math.cos(a) * sunR * (1.8 + flare), cy + Math.sin(a) * sunR * (1.8 + flare));
+          ctx.stroke();
+        }
+      }
+    });
+  }
+
+
+  function visualVinyl(stage, owner) {
+    return canvasVisual(stage, owner, function (ctx, s) {
+      var C = tkCols(owner.root);
+      var t = s.endKind === "done" ? 1 : s.progress;
+      var w = s.w, h = s.h, cx = s.cx, cy = s.cy, R = s.R * 0.92;
+      ctx.clearRect(0, 0, s.w, s.h);
+      var spin = s.reduced || s.frozen ? 0.4 : s.elapsed / 400;
+      if (s.endKind === "done") spin = s.endT < 0.25 ? spin : 0.4;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(spin);
+      ctx.fillStyle = "#1a1d24";
+      ctx.beginPath(); ctx.arc(0, 0, R, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "rgba(236,239,244,0.16)";
+      ctx.lineWidth = Math.max(0.6, w * 0.008);
+      var g;
+      for (g = 0.22; g < 0.95; g += 0.08) {
+        ctx.beginPath(); ctx.arc(0, 0, R * g, 0.2, Math.PI * 1.6); ctx.stroke();
+      }
+      ctx.fillStyle = C.danger;
+      ctx.beginPath(); ctx.arc(0, 0, R * 0.28, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = C.warn;
+      ctx.beginPath(); ctx.arc(0, 0, R * 0.07, 0, Math.PI * 2); ctx.fill();
+      if (w >= 64) {
+        ctx.fillStyle = "#2E3440";
+        ctx.font = "600 " + Math.max(5, w * 0.07) + "px ui-sans-serif, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("TK", 0, 0);
+      }
+      ctx.restore();
+      // Tonearm pivots from just inside the top-right; lifts clearly on done.
+      var pivotX = w * 0.88, pivotY = h * 0.14;
+      var inner = R * 0.34, outer = R * 0.90;
+      var rad = lerp(outer, inner, t);
+      var lift = s.endKind === "done" ? Math.min(1, s.endT / 0.4) : 0;
+      var park = -0.4 - lift * 0.7;
+      var targetX = cx + Math.cos(park) * rad;
+      var targetY = cy + Math.sin(park) * rad - lift * h * 0.10;
+      ctx.strokeStyle = C.text;
+      ctx.lineWidth = Math.max(1.6, w * 0.03);
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(pivotX, pivotY);
+      ctx.lineTo(targetX, targetY);
+      ctx.stroke();
+      ctx.fillStyle = C.accent;
+      ctx.beginPath(); ctx.arc(pivotX, pivotY, Math.max(2, w * 0.035), 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = C.warn;
+      ctx.beginPath(); ctx.arc(targetX, targetY, Math.max(1.6, w * 0.028), 0, Math.PI * 2); ctx.fill();
+      if (s.endKind === "done") {
+        var glint = 0.45 + 0.55 * Math.sin(s.endT * 8);
+        ctx.fillStyle = "rgba(236,239,244," + (0.4 * glint) + ")";
+        ctx.beginPath(); ctx.arc(cx, cy, R * 0.28, -0.6, 0.4); ctx.fill();
+      }
+    });
+  }
+
+  function visualFlipclock(stage, owner) {
+    var shown = [0, 0, 0], flipping = [0, 0, 0], from = [0, 0, 0];
+    function digits(n) {
+      n = Math.max(0, Math.min(100, Math.round(n)));
+      return [Math.floor(n / 100) % 10, Math.floor(n / 10) % 10, n % 10];
+    }
+    return canvasVisual(stage, owner, function (ctx, s) {
+      var C = tkCols(owner.root);
+      var t = s.endKind === "done" ? 1 : s.progress;
+      var w = s.w, h = s.h;
+      ctx.clearRect(0, 0, w, h);
+      var target = digits(t * 100);
+      if (s.phase === "loading" || s.phase === "thinking") {
+        if (!s.reduced && s.running && !s.frozen && Math.floor(s.elapsed / 180) !== Math.floor((s.elapsed - s.dt * 1000) / 180)) {
+          target = [0, Math.floor(Math.random() * 10), Math.floor(Math.random() * 10)];
+        }
+      }
+      var i;
+      for (i = 0; i < 3; i++) {
+        if (target[i] !== shown[i] && flipping[i] <= 0) {
+          from[i] = shown[i];
+          shown[i] = target[i];
+          flipping[i] = s.reduced ? 0 : 1;
+        }
+        if (flipping[i] > 0) flipping[i] = Math.max(0, flipping[i] - s.dt * 6);
+      }
+      var gap = w * 0.04, mw = (w * 0.84 - 2 * gap) / 3, mh = h * 0.7, mx = w * 0.08, my = h * 0.15;
+      function module(x, y, mw, mh, cur, prev, flip) {
+        var r = Math.max(1, w * 0.02);
+        ctx.fillStyle = "#2E3440";
+        ctx.strokeStyle = C.border;
+        ctx.lineWidth = Math.max(0.8, w * 0.012);
+        ctx.beginPath();
+        ctx.rect(x, y, mw, mh);
+        ctx.fill(); ctx.stroke();
+        var font = "700 " + Math.max(10, mh * 0.55) + "px ui-monospace, Menlo, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        var cx = x + mw / 2;
+        // Bottom half: new digit
+        ctx.save();
+        ctx.beginPath(); ctx.rect(x, y + mh / 2, mw, mh / 2); ctx.clip();
+        ctx.fillStyle = C.text;
+        ctx.font = font;
+        ctx.fillText(String(cur), cx, y + mh / 2);
+        ctx.restore();
+        // Top half: old or new depending on flip
+        var topDigit = flip > 0.5 ? prev : cur;
+        ctx.save();
+        ctx.beginPath(); ctx.rect(x, y, mw, mh / 2); ctx.clip();
+        if (flip > 0.5) {
+          ctx.translate(cx, y + mh / 2);
+          ctx.scale(1, (flip - 0.5) * 2);
+          ctx.translate(-cx, -(y + mh / 2));
+        }
+        ctx.fillStyle = C.text;
+        ctx.font = font;
+        ctx.fillText(String(topDigit === undefined ? cur : topDigit), cx, y + mh / 2);
+        ctx.restore();
+        // Hinge
+        ctx.strokeStyle = "rgba(0,0,0,0.45)";
+        ctx.lineWidth = Math.max(0.8, w * 0.01);
+        ctx.beginPath();
+        ctx.moveTo(x + 1, y + mh / 2);
+        ctx.lineTo(x + mw - 1, y + mh / 2);
+        ctx.stroke();
+      }
+      for (i = 0; i < 3; i++) {
+        module(mx + i * (mw + gap), my, mw, mh, shown[i], from[i], flipping[i]);
+      }
+      if (s.w >= 64) {
+        ctx.fillStyle = C.muted;
+        ctx.font = "600 " + Math.max(7, w * 0.08) + "px ui-sans-serif, sans-serif";
+        ctx.textAlign = "right";
+        ctx.textBaseline = "bottom";
+        ctx.fillText("%", w * 0.96, h * 0.14);
+      }
+      if (s.endKind === "done") {
+        ctx.strokeStyle = "rgba(163,190,140," + (0.85 * Math.min(1, s.endT / 0.3)) + ")";
+        ctx.lineWidth = Math.max(1.5, w * 0.025);
+        ctx.strokeRect(w * 0.05, h * 0.08, w * 0.9, h * 0.84);
+      }
+    });
+  }
+
+  /* ----- Kaleidoscope: a six-fold pattern blooms with progress. ----- */
+  function visualKaleido(stage, owner) {
+    return canvasVisual(stage, owner, function (ctx, s) {
+      var C = tkCols(owner.root);
+      var t = s.endKind === "done" ? 1 : s.progress;
+      var w = s.w, cx = s.cx, cy = s.cy, R = s.R * 1.02;
+      ctx.clearRect(0, 0, s.w, s.h);
+      var rot = s.reduced ? 0.2 : s.elapsed / 1400;
+      if (s.endKind === "done") rot += Math.min(0.6, s.endT) * 0.4;
+      var shards = 4 + Math.floor(t * 4);
+      var cols = [C.accent, C.warn, C.danger, C.ok, C.text];
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.beginPath(); ctx.arc(0, 0, R, 0, Math.PI * 2); ctx.clip();
+      var k, i;
+      for (k = 0; k < 6; k++) {
+        ctx.save();
+        ctx.rotate(k * Math.PI / 3 + rot);
+        if (k % 2) ctx.scale(-1, 1);
+        for (i = 0; i < shards; i++) {
+          var a = (i / 8) * Math.PI / 3 + t * 0.4;
+          var r0 = R * (0.1 + i * 0.12 * (0.4 + t));
+          var r1 = r0 + R * 0.18;
+          ctx.fillStyle = cols[i % cols.length];
+          ctx.globalAlpha = 0.45 + 0.45 * t;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.arc(0, 0, r1, a, a + 0.28 + t * 0.12);
+          ctx.closePath();
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(Math.cos(a + 0.2) * r0, Math.sin(a + 0.2) * r0, R * (0.06 + 0.04 * t), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+      ctx.globalAlpha = 1;
+      ctx.restore();
+      ctx.strokeStyle = C.border;
+      ctx.lineWidth = Math.max(1, w * 0.02);
+      ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+      if (s.endKind === "done") {
+        var bloom = 0.3 + 0.7 * Math.min(1, s.endT / 0.35);
+        ctx.strokeStyle = "rgba(236,239,244," + (0.6 * bloom) + ")";
+        ctx.lineWidth = Math.max(2, w * 0.03);
+        ctx.beginPath(); ctx.arc(cx, cy, R * (0.96 + 0.06 * Math.sin(s.endT * 8)), 0, Math.PI * 2); ctx.stroke();
+      }
+    });
+  }
+
+  /* ----- Origami crane: a square folds, step by step, into a crane that takes off. ----- */
+
+  function visualOrigami(stage, owner) {
+    // Discrete fold stages, then a multi-polygon crane that reads at 70px.
+    var square = [[-0.36,-0.36],[0.36,-0.36],[0.36,0.36],[-0.36,0.36]];
+    var kite   = [[0,-0.44],[0.40,0],[0,0.44],[-0.40,0]];
+    var base   = [[0,-0.46],[0.18,-0.02],[0.40,0.22],[0,0.36],[-0.40,0.22],[-0.18,-0.02]];
+    // Crane parts in unit space (beak left-up, tail right, wings up and down).
+    var crane = {
+      body: [[-0.06,0.05],[0.16,0.00],[0.26,0.15],[0.02,0.24]],
+      wingU: [[0.00,0.02],[0.06,-0.48],[0.28,-0.02]],
+      wingD: [[0.06,0.12],[0.22,0.14],[0.10,0.40]],
+      tail:  [[0.18,0.10],[0.50,0.22],[0.22,0.20]],
+      neck:  [[-0.06,0.05],[-0.24,-0.10],[-0.34,-0.20],[-0.14,0.10]],
+      head:  [[-0.34,-0.20],[-0.40,-0.36],[-0.52,-0.22],[-0.36,-0.10]]
+    };
+    return canvasVisual(stage, owner, function (ctx, s) {
+      var C = tkCols(owner.root);
+      var t = s.endKind === "done" ? 1 : s.progress;
+      var w = s.w, cx = s.cx, cy = s.cy, sc = s.R * 1.65;
+      ctx.clearRect(0, 0, s.w, s.h);
+      var flap = 0, lift = 0;
+      if (s.endKind === "done") {
+        flap = Math.sin(s.endT * 10) * 0.10 * Math.max(0, 1 - s.endT / 1.1);
+        lift = Math.min(0.16, s.endT * 0.32);
+      }
+      ctx.save();
+      ctx.translate(cx, cy - lift * sc);
+      function scalePts(pts, dyMap) {
+        var out = [], j, px, py;
+        for (j = 0; j < pts.length; j++) {
+          px = pts[j][0]; py = pts[j][1] + (dyMap && dyMap[j] ? dyMap[j] : 0);
+          out.push([px * sc, py * sc]);
+        }
+        return out;
+      }
+      function paper(pts, fill, crease) {
+        var path = scalePts(pts);
+        ctx.fillStyle = "rgba(0,0,0,0.18)";
+        fillPath(ctx, path.map(function (p) { return [p[0] + sc * 0.03, p[1] + sc * 0.05]; }), "rgba(0,0,0,0.18)");
+        ctx.fillStyle = fill || "#ECEFF4";
+        fillPath(ctx, path, fill || "#ECEFF4");
+        ctx.strokeStyle = C.border;
+        ctx.lineWidth = Math.max(0.8, w * 0.016);
+        ctx.stroke();
+        if (crease) {
+          ctx.strokeStyle = "rgba(76,86,106,0.55)";
+          ctx.lineWidth = Math.max(0.6, w * 0.01);
+          ctx.beginPath();
+          ctx.moveTo(path[crease[0]][0], path[crease[0]][1]);
+          ctx.lineTo(path[crease[1]][0], path[crease[1]][1]);
+          ctx.stroke();
+        }
+      }
+      // Square → kite (0–22%), bird base (22–40%), crane assembles (40–85%).
+      if (t < 0.22) {
+        var lt = t / 0.22;
+        lt = lt * lt * (3 - 2 * lt);
+        paper(lerpPts(square, kite, lt), "#ECEFF4", [0, 2]);
+      } else if (t < 0.40) {
+        var lt = (t - 0.22) / 0.18;
+        lt = lt * lt * (3 - 2 * lt);
+        var mid = lerpPts(
+          [[0,-0.44],[0.40,0],[0,0.44],[-0.40,0],[0,0],[0,0]],
+          base, lt
+        );
+        paper(mid, "#ECEFF4", [0, 3]);
+      } else {
+        var fromT = Math.max(0, Math.min(1, (t - 0.40) / 0.45));
+        fromT = fromT * fromT * (3 - 2 * fromT);
+        function grow(dest, origin) {
+          var k, pts = [];
+          for (k = 0; k < dest.length; k++) {
+            var o = origin[k % origin.length];
+            pts.push([lerp(o[0], dest[k][0], fromT), lerp(o[1], dest[k][1], fromT)]);
+          }
+          return pts;
+        }
+        var diamond = [[0,-0.2],[0.2,0],[0,0.2],[-0.2,0]];
+        var wingU = grow(crane.wingU, diamond);
+        wingU[1][1] -= flap;
+        paper(wingU, "#E5E9F0");
+        paper(grow(crane.wingD, diamond), "#D8DEE9");
+        paper(grow(crane.tail, diamond), "#ECEFF4");
+        paper(grow(crane.body, diamond), "#ECEFF4");
+        paper(grow(crane.neck, diamond), "#E5E9F0");
+        paper(grow(crane.head, diamond), "#ECEFF4");
+        // Beak tip accent once the head has mostly formed
+        if (fromT > 0.7) {
+          ctx.fillStyle = C.warn;
+          var tip = scalePts(grow(crane.head, diamond))[2];
+          ctx.beginPath();
+          ctx.arc(tip[0], tip[1], Math.max(1, w * 0.018), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+    });
+  }
+
   var VISUALS = {
     rubik: visualRubik,
     pangaea: visualPangaea,
@@ -1292,8 +2248,20 @@
     mars: visualMars,
     pulsar: visualPulsar,
     blackhole: visualBlackhole,
+    solar: visualSolar,
+    dna: visualDna,
     reel: visualReel,
-    tetris: visualTetris
+    tetris: visualTetris,
+    hourglass: visualHourglass,
+    typewriter: visualTypewriter,
+    flipclock: visualFlipclock,
+    vinyl: visualVinyl,
+    scope: visualScope,
+    pacman: visualPacman,
+    coffee: visualCoffee,
+    domino: visualDomino,
+    kaleido: visualKaleido,
+    origami: visualOrigami
   };
 
   /* ------------------------------------------------------------------ */
@@ -1476,6 +2444,10 @@
         if (info.tokens != null) tokens = info.tokens;
         else tokens = Math.max(words, Math.round(String(info.text || "").length / 4) || words);
         var rate = paintCounts();
+        if (info.rate != null) {
+          rate = info.rate;
+          rateEl.textContent = rate ? (rate.toFixed(rate >= 10 ? 0 : 1) + " tok/s") : "0 tok/s";
+        }
         var pct = Math.min(95, (words / expected) * 95);
         paintBar(pct);
         if (visual && visual.update) visual.update({ units: words, tokens: tokens, rate: rate, progress: pct, text: info.text });

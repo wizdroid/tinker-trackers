@@ -43,11 +43,11 @@ def main():
         page.wait_for_function("window.Trackers && window.__tinker", timeout=8000)
         check("UMD global Trackers loaded", page.evaluate("!!window.Trackers.create"))
         n = page.evaluate("window.__tinker.instances.length")
-        check("all types mounted on demo", n == page.evaluate("Trackers.types.length") and n >= 8)
+        check("all types mounted on demo", n == page.evaluate("Trackers.types.length") and n >= 20)
         types = page.evaluate("Trackers.types.map(t => t.id)")
         check("default type is rubik", page.evaluate("Trackers.defaultType") == "rubik")
         check("rubik listed first", types[0] == "rubik")
-        for need in ("rubik", "pangaea", "snowball", "mars", "pulsar", "blackhole", "reel", "tetris"):
+        for need in ('rubik', 'pangaea', 'snowball', 'mars', 'pulsar', 'blackhole', 'solar', 'dna', 'reel', 'tetris', 'hourglass', 'typewriter', 'flipclock', 'vinyl', 'scope', 'pacman', 'coffee', 'domino', 'kaleido', 'origami'):
             check(f"type present: {need}", need in types)
 
         # rubik cubies

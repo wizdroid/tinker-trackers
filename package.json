@@ -1,7 +1,7 @@
 {
   "name": "tinker-trackers",
-  "version": "1.0.0",
-  "description": "A tiny, dependency-free library of animated generation progress trackers. Rubik's cube default, plus a Cosmic set, a clapperboard, and Tetris.",
+  "version": "1.1.0",
+  "description": "A tiny, dependency-free library of animated generation progress trackers. Rubik's cube default, plus Cosmic, classic and playful sets \u2014 twenty types, no bundler.",
   "license": "MIT",
   "author": "wizdroid",
   "type": "commonjs",
@@ -30,7 +30,11 @@
     "animation",
     "canvas",
     "rubik",
-    "vanilla-js"
+    "vanilla-js",
+    "hourglass",
+    "pacman",
+    "origami",
+    "oscilloscope"
   ],
   "repository": {
     "type": "git",

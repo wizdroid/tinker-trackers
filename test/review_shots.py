@@ -9,7 +9,7 @@ PORT = 19182
 os.makedirs(DOCS, exist_ok=True)
 os.makedirs(GALLERY, exist_ok=True)
 
-TYPES = ["rubik", "pangaea", "snowball", "mars", "pulsar", "blackhole", "reel", "tetris"]
+TYPES = ['rubik', 'pangaea', 'snowball', 'mars', 'pulsar', 'blackhole', 'solar', 'dna', 'reel', 'tetris', 'hourglass', 'typewriter', 'flipclock', 'vinyl', 'scope', 'pacman', 'coffee', 'domino', 'kaleido', 'origami']
 
 class Handler(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *a, **k):
@@ -36,7 +36,7 @@ def main():
             args=["--no-sandbox", "--disable-gpu"],
             headless=True,
         )
-        page = browser.new_page(viewport={"width": 1600, "height": 1400})
+        page = browser.new_page(viewport={"width": 1600, "height": 1800})
         page.goto(f"http://127.0.0.1:{PORT}/demo/index.html", wait_until="load")
         page.wait_for_function("window.__tinker", timeout=8000)
         themes = [("nord-dark", "nord"), ("lcars-dark", "lcars")]
@@ -47,7 +47,7 @@ def main():
             for size in sizes:
                 page.evaluate("window.__tinker.setSize(%d)" % size)
                 page.wait_for_timeout(200)
-                page.evaluate("window.__tinker.startAll()")
+                page.evaluate("window.__tinker.seek(144)")
                 page.wait_for_function(
                     'document.querySelector(".tk").getAttribute("data-phase")==="writing"',
                     timeout=8000,
@@ -86,7 +86,7 @@ def main():
         page.select_option("#selTheme", "nord-dark")
         page.evaluate("window.__tinker.setSize(90)")
         page.wait_for_timeout(150)
-        page.evaluate("window.__tinker.startAll()")
+        page.evaluate("window.__tinker.seek(144)")
         page.wait_for_function(
             'document.querySelector(".tk").getAttribute("data-phase")==="writing"',
             timeout=8000,

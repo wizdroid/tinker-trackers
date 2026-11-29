@@ -78,5 +78,15 @@
     if (e.key === "Enter") { e.preventDefault(); applySize(e.target.value, false); }
   };
 
-  window.__tinker = { instances, startAll, setSize: applySize, getSize: () => size };
+  function seek(units) {
+    stopTimer();
+    units = Math.max(1, Number(units) || 144);
+    const text = Array(units + 1).join("word ");
+    instances.forEach(({ inst }) => {
+      inst.start({ expectedUnits: 240 });
+      inst.phase("writing");
+      inst.update({ units, tokens: Math.round(units * 1.5), text, rate: 50 });
+    });
+  }
+  window.__tinker = { instances, startAll, seek, setSize: applySize, getSize: () => size };
 })();
